@@ -56,7 +56,7 @@ export function checkChoice(choice, before = []) {
   const problems = [];
   const word = String(choice.word || "").toUpperCase().trim().replace(/\s+/g, " ");
   if (!word) problems.push("the word is missing");
-  else if (!canSpell(word)) problems.push(`the word can only use letters, digits and ! ? ' . - &, not "${word}"`);
+  else if (!canSpell(word)) problems.push(`the word can only use letters, digits and ! ? ' . : - &, not "${word}"`);
   else if (word.length > LONGEST_WORD || wordWidth(word) > WIDE - 24) problems.push(`"${word}" is too long, keep it to ${LONGEST_WORD} characters or fewer`);
   if (!MOTIFS.has(choice.motif)) problems.push(`there is no motif called "${choice.motif}"`);
   else if (before.some((b) => b.motif === choice.motif)) problems.push(`the ${choice.motif} is already on this sweater, pick another motif`);

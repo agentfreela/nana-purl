@@ -46,7 +46,7 @@ const RULES = [
   ["chore", /^(chore|build|ci|deps|bump|release|merge|revert "?chore)\b|dependabot|\bbump\b/i],
   ["docs", /^(docs?|readme|changelog)\b|\b(readme|typo|comment|document|license)\b/i],
   ["test", /^tests?\b|\b(tests?|spec|coverage|fixture)\b/i],
-  ["fix", /^(fix|bug|hotfix|revert|patch)\b|\b(fix(es|ed)?|bug|crash|panic|leak|wrong|broken|avoid|prevent|instead of|keep|reject|handle)\b/i],
+  ["fix", /^(fix|bug|hotfix|revert|patch)\b|\b(fix(es|ed)?|bug|crash|panic|leak|wrong|broken|avoid|prevent|instead of|keep|reject|handle|retry|retries|recover|stop|respect|honor|close|restore)\b/i],
   ["feature", /^(feat|feature|add|new|create|build|let|allow|support|show|draw|knit|teach)\b|\b(adds?|new|support|accepts?|offer)\b/i],
 ];
 
