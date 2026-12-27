@@ -438,6 +438,7 @@ async function tipOut(tray, mine) {
 const doing = {
   async wake() {
     const mine = interrupt();
+    if (house.portrait) return say("I am a picture, dear", "You can ring a picture all day long. The real me gets up at a quarter to midnight. Press any stitch, I still know all the stories.", { mine, actions: LAST_NIGHT });
     band.play("alarm");
     set({ ringing: true, busy: true });
     wakeUp();
@@ -449,7 +450,7 @@ const doing = {
     if (!today || today.problem) return say("No dial tone", "The line is busy. Give it a minute, dear.", { mine });
     const bed = oclock(1425);
     const text = today.count ? `${capital(plural(today.count, "commit"))} so far, the last one at ${oclock(today.last.minute)}: "${today.last.subject}". I knit it in at ${bed}.` : `Nothing yet, and it is ${oclock(today.minute)}. I knit at ${bed} either way.`;
-    if (!(await say(`${dayWords(today.date)}, so far`, text, { mine, actions: [{ id: "replay", label: "SHOW ME LAST NIGHT", ground: "spruce" }] }))) return;
+    if (!(await say(`${dayWords(today.date)}, so far`, text, { mine, actions: LAST_NIGHT }))) return;
     set({ busy: false });
   },
   replay: () => {
@@ -460,7 +461,9 @@ const doing = {
     interrupt();
     const day = sweater().days.at(-1);
     if (!day) return say("Nothing to rip", "The needles only hold the hem. Come back tomorrow.");
-    await say("Rip it back?", `Knitters call it frogging. Rip it, rip it. I can show you with ${dayName(day.date)}. To really do it I need the magic word.`, { actions: [{ id: "show", label: "JUST SHOW ME", ground: "spruce" }, { id: "word", label: "I KNOW IT", ground: "cranberry" }] });
+    const really = house.portrait ? "" : " To really do it I need the magic word.";
+    const actions = [{ id: "show", label: "JUST SHOW ME", ground: "spruce" }, { id: "word", label: "I KNOW IT", ground: "cranberry" }];
+    await say("Rip it back?", `Knitters call it frogging. Rip it, rip it. I can show you with ${dayName(day.date)}.${really}`, { actions: really ? actions : actions.slice(0, 1) });
   },
   async show() {
     const mine = interrupt();
@@ -499,7 +502,7 @@ const doing = {
     const clean = bag.found.length ? `${plural(bag.found.length, "thing")} in here that should not be: ${bag.found.join(", ")}.` : `${plural(bag.files, "file")}, ${plural(bag.variables, "pocket")}, not one key and not one password.`;
     doing.bag = bag;
     const tray = { out: 0, lift: 0, found: bag.found.length > 0 };
-    const told = say("Turned out just now", `${clean} The connector holds the key. I just get the phone.`, { mine, tray, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
+    const told = say(house.portrait ? `Turned out ${dayWords(house.portrait)}` : "Turned out just now", `${clean} The connector holds the key. I just get the phone.`, { mine, tray, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
     await tipOut(tray, mine);
     await told;
   },
@@ -577,6 +580,7 @@ function choose(next) {
   }));
 }
 
+const LAST_NIGHT = [{ id: "replay", label: "SHOW ME LAST NIGHT", ground: "spruce" }];
 const KNIT_MINE = [{ id: "mine", label: "KNIT MY WEEK", ground: "spruce" }];
 const TAKE_HOME = [{ id: "print", label: "PATTERN", ground: "spruce" }, { id: "photo", label: "PICTURE", ground: "cranberry" }];
 
@@ -824,7 +828,7 @@ async function hello(again = false) {
     return say("May I?", what.slice(0, 260), { mine, actions: [{ id: "yes", label: "YES, NANA", ground: "spruce" }, { id: "no", label: "NO", ground: "cranberry" }] });
   }
   if (!again) {
-    const first = slept > 60_000 ? ["You woke me up", `I was asleep for ${howLong(slept)}, and so was the whole computer. It costs next to nothing that way.`] : ["Come in, come in", "Sit down. I read what you commit all day, and at night I knit it into a sweater. You will wear it."];
+    const first = house.portrait ? ["This is my portrait", `The real me lives on a Fly.io Sprite. This is the room as it was on ${dayWords(house.portrait)}. The cat has not moved.`] : slept > 60_000 ? ["You woke me up", `I was asleep for ${howLong(slept)}, and so was the whole computer. It costs next to nothing that way.`] : ["Come in, come in", "Sit down. I read what you commit all day, and at night I knit it into a sweater. You will wear it."];
     if (!(await say(...first, { mine, hold: 2600 }))) return;
   }
   const n = sweater().days.length;

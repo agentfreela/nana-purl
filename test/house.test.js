@@ -10,6 +10,7 @@ import { createLifeline } from "../src/agent/lifeline.js";
 import { createMemory } from "../src/agent/memory.js";
 import { createNaps } from "../src/agent/naps.js";
 import { hasKey, turnOut } from "../src/agent/purse.js";
+import { takePortrait } from "../src/portrait.js";
 import { createApp, loadShelf } from "../src/server.js";
 
 const NY = "America/New_York";
@@ -201,4 +202,22 @@ test("the front door serves the page, the pattern and nothing else", async (t) =
   assert.equal(w.house.view().sweaters[0].days.length, 1);
   assert.equal((await get("/ring", { method: "POST" })).status, 404);
   assert.equal(JSON.parse(await readFile(path.join(w.dir, "sweater-first.json"), "utf8")).days.length, 1);
+});
+
+test("her portrait is the whole room in plain files", async (t) => {
+  const w = await world();
+  await w.house.wake();
+  const { shelf, build } = await loadShelf();
+  const server = createServer(createApp({ house: w.house, naps: { view: () => ({}) }, shelf, build, purse: async () => ({ files: 7, found: [] }) }));
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => server.close());
+  const out = path.join(w.dir, "portrait");
+  await takePortrait({ door: `http://127.0.0.1:${server.address().port}/`, out, site: "https://example.org/nana/", now: Date.UTC(2027, 0, 3, 3) });
+  const room = JSON.parse(await readFile(path.join(out, "api/sweaters"), "utf8"));
+  assert.deepEqual([room.portrait, room.waiting, room.sweaters.length], ["2027-01-02", [], 2]);
+  assert.equal(JSON.parse(await readFile(path.join(out, "api/purse"), "utf8")).files, 7);
+  for (const { slug } of room.sweaters) assert.ok((await readFile(path.join(out, `pattern/${slug}.pdf`), "latin1")).startsWith("%PDF"));
+  const page = await readFile(path.join(out, "index.html"), "utf8");
+  assert.match(page, /https:\/\/example\.org\/nana\/card\.jpg/);
+  for (const name of ["index.html", "app.js", "scene.js", "quilt.js", "tray.js"]) assert.doesNotMatch(await readFile(path.join(out, name), "utf8"), /(from|href|src|import\()\s*=?\s*["']\//, name);
 });
