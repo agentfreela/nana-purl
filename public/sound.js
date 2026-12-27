@@ -46,17 +46,17 @@ export const BEAT = 0.29;
 
 export const SOUNDS = {
   clack(ctx, out, hush, at, { n = 0 } = {}) {
-    const hz = [2350, 2720, 2510, 2890][n % 4];
-    tone(ctx, out, { at, hz, long: 0.045, loud: 0.05, shape: "triangle" });
-    tone(ctx, out, { at: at + 0.032, hz: hz * 1.31, long: 0.03, loud: 0.028, shape: "triangle" });
-    hiss(ctx, out, hush, { at, hz: 3400, q: 1.4, long: 0.022, loud: 0.09, from: (n % 9) * 0.05 });
+    const hz = [1580, 1830, 1690, 1940][n % 4];
+    tone(ctx, out, { at, hz, long: 0.04, loud: 0.04, shape: "triangle" });
+    tone(ctx, out, { at: at + 0.032, hz: hz * 1.31, long: 0.026, loud: 0.02, shape: "sine" });
+    hiss(ctx, out, hush, { at, hz: 2500, q: 1.2, long: 0.02, loud: 0.085, from: (n % 9) * 0.05 });
   },
   press(ctx, out, hush, at) {
     tone(ctx, out, { at, hz: 210, to: 96, long: 0.11, loud: 0.2 });
     hiss(ctx, out, hush, { at, hz: 900, q: 0.8, long: 0.04, loud: 0.08 });
   },
   alarm(ctx, out, hush, at) {
-    for (let k = 0; k < 26; k++) for (const [hz, loud] of [[k % 2 ? 1720 : 1490, 0.06], [k % 2 ? 4210 : 3790, 0.022]]) tone(ctx, out, { at: at + k * 0.042, hz, long: 0.09, loud, shape: "triangle" });
+    for (let k = 0; k < 26; k++) for (const [hz, loud] of [[k % 2 ? 1320 : 1110, 0.034], [k % 2 ? 2790 : 2360, 0.012]]) tone(ctx, out, { at: at + k * 0.042, hz, long: 0.11, loud: loud * Math.min(1, 0.4 + k * 0.1) });
   },
   rip(ctx, out, hush, at, { n = 0 } = {}) {
     hiss(ctx, out, hush, { at, hz: 700 + (n % 5) * 90, to: 2300, q: 2.4, long: 0.06, loud: 0.13, from: (n % 11) * 0.04 });
