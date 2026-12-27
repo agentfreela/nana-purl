@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REMARK, inHerSleep, recall, think, tonight } from "../src/agent/nana.js";
+import { REMARK, inHerSleep, onHerMind, recall, think, tonight } from "../src/agent/nana.js";
 import { checkChoice, knit } from "../src/engine/chart.js";
 import { readBack } from "../src/engine/readback.js";
 import { week } from "./helpers.js";
@@ -125,4 +125,10 @@ test("she can knit a whole week in her sleep, and it is still a proper sweater",
     }
     assert.equal(knit(days).rows.length, 180);
   }
+});
+
+test("a week of nights is seven different things on her mind", () => {
+  const nights = Array.from({ length: 7 }, (_, i) => new Date(Date.parse("2026-12-27T12:00:00Z") + i * 864e5).toISOString().slice(0, 10));
+  assert.equal(new Set(nights.map(onHerMind)).size, 7);
+  assert.match(tonight({ date: nights[0], repo: "a/b", commits, bands: [] }), new RegExp(onHerMind(nights[0])));
 });
