@@ -97,7 +97,11 @@ export function cleanRemark(text) {
   return plain(text).replace(/\s+/g, " ").replace(/\s+-\s+/g, ", ").replace(/"/g, "").trim();
 }
 
-async function ask(line, contents, onEvent, models) {
+const STRANGER = `
+
+This one is a gift. The repository belongs to people you never met, so you only read and knit. You leave no notes and you ask for nothing. Be kind about their week.`;
+
+async function ask(line, contents, onEvent, models, home) {
   let problem;
   for (const model of models) {
     const started = Date.now();
@@ -105,7 +109,7 @@ async function ask(line, contents, onEvent, models) {
       const res = await line.call(
         "POST",
         `/v1beta/models/${model}:generateContent`,
-        { systemInstruction: { parts: [{ text: WHO }] }, contents, tools: [{ functionDeclarations: TOOLS }], generationConfig: { temperature: 1, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } } },
+        { systemInstruction: { parts: [{ text: home ? WHO : WHO + STRANGER }] }, contents, tools: [{ functionDeclarations: home ? TOOLS : TOOLS.slice(0, 2) }], generationConfig: { temperature: 1, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } } },
         { timeout: 75_000 },
       );
       const content = res.body?.candidates?.[0]?.content;
@@ -122,7 +126,7 @@ async function ask(line, contents, onEvent, models) {
   throw new Error(problem);
 }
 
-export async function think({ line, date, repo, commits, bands, look, note, ripBack, onEvent = () => {}, models = MODELS }) {
+export async function think({ line, date, repo, commits, bands, look, note, ripBack, home = true, onEvent = () => {}, models = MODELS }) {
   const contents = [{ role: "user", parts: [{ text: tonight({ date, repo, commits, bands }) }] }];
   const before = bands.map((b) => ({ word: b.word, motif: b.motif, ground: b.ground }));
   let knitted = null;
@@ -167,7 +171,7 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
   };
 
   for (let turn = 0; turn < TURNS; turn++) {
-    const content = await ask(line, contents, onEvent, models).catch((error) => {
+    const content = await ask(line, contents, onEvent, models, home).catch((error) => {
       if (knitted) return null;
       throw error;
     });

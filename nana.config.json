@@ -1,0 +1,9 @@
+{
+  "home": "agentfreela/nana-purl",
+  "zone": "America/New_York",
+  "bedtime": "23:45",
+  "sweaters": [
+    { "slug": "first", "title": "first", "repo": "agentfreela/nana-purl", "castOn": "2026-12-27" },
+    { "slug": "flyctl", "title": "flyctl", "repo": "superfly/flyctl", "castOn": "2026-12-20", "gift": true }
+  ]
+}
