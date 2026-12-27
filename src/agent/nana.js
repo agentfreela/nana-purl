@@ -5,7 +5,9 @@ import { plain } from "../engine/letters.js";
 import { clock } from "./github.js";
 import { noteProblems, NOTE_BODY, NOTE_TITLE } from "./permission.js";
 
-export const MODELS = ["gemini-4-helium", "gemini-3.8-flash", "gemini-flash-latest"];
+export const MODELS = ["gemini-4-helium", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+export const PATIENCE = { rounds: 3, timeout: 45_000, rest: 30_000 };
+const BORROWED = "skip_thought_signature_validator";
 export const REMARK = 140;
 const TURNS = 8;
 const LOOKS = 3;
@@ -101,32 +103,42 @@ const STRANGER = `
 
 This one is a gift. The repository belongs to people you never met, so you only read and knit. You leave no notes and you ask for nothing. Be kind about their week.`;
 
-async function ask(line, contents, onEvent, models, home) {
+const inHerOwnVoice = (contents, model) =>
+  contents.map(({ voice, ...content }) => (!voice || voice === model ? content : { ...content, parts: content.parts.map((p) => (p.thoughtSignature ? { ...p, thoughtSignature: BORROWED } : p)) }));
+
+async function ask({ line, contents, onEvent, models, home, patience }) {
+  const last = contents.findLast((c) => c.voice)?.voice;
+  const voices = last ? [last, ...models.filter((m) => m !== last)] : models;
   let problem;
-  for (const model of models) {
-    const started = Date.now();
-    try {
-      const res = await line.call(
-        "POST",
-        `/v1beta/models/${model}:generateContent`,
-        { systemInstruction: { parts: [{ text: home ? WHO : WHO + STRANGER }] }, contents, tools: [{ functionDeclarations: home ? TOOLS : TOOLS.slice(0, 2) }], generationConfig: { temperature: 1, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } } },
-        { timeout: 75_000 },
-      );
-      const content = res.body?.candidates?.[0]?.content;
-      if (res.status === 200 && content?.parts?.length) {
-        onEvent({ kind: "think", model, ms: Date.now() - started });
-        return content;
+  for (let round = 0; round < patience.rounds; round++) {
+    if (round) await new Promise((rested) => setTimeout(rested, patience.rest));
+    for (const model of voices) {
+      const started = Date.now();
+      let why;
+      try {
+        const res = await line.call(
+          "POST",
+          `/v1beta/models/${model}:generateContent`,
+          { systemInstruction: { parts: [{ text: home ? WHO : WHO + STRANGER }] }, contents: inHerOwnVoice(contents, model), tools: [{ functionDeclarations: home ? TOOLS : TOOLS.slice(0, 2) }], generationConfig: { temperature: 1, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } } },
+          { timeout: patience.timeout },
+        );
+        const content = res.body?.candidates?.[0]?.content;
+        if (res.status === 200 && content?.parts?.length) {
+          onEvent({ kind: "think", model, ms: Date.now() - started });
+          return { ...content, role: "model", voice: model };
+        }
+        why = res.status === 200 ? "nothing to say" : `said ${res.status}`;
+      } catch (error) {
+        why = error.name === "TimeoutError" ? "took too long" : error.message;
       }
-      problem = `${model} said ${res.status}`;
-    } catch (error) {
-      problem = `${model}: ${error.message}`;
+      problem = `${model} ${why}`;
+      onEvent({ kind: "silence", model, why: why.slice(0, 80), ms: Date.now() - started });
     }
-    onEvent({ kind: "silence", model, ms: Date.now() - started });
   }
   throw new Error(problem);
 }
 
-export async function think({ line, date, repo, commits, bands, look, note, ripBack, home = true, onEvent = () => {}, models = MODELS }) {
+export async function think({ line, date, repo, commits, bands, look, note, ripBack, home = true, onEvent = () => {}, models = MODELS, patience = PATIENCE }) {
   const contents = [{ role: "user", parts: [{ text: tonight({ date, repo, commits, bands }) }] }];
   const before = bands.map((b) => ({ word: b.word, motif: b.motif, ground: b.ground }));
   let knitted = null;
@@ -171,12 +183,12 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
   };
 
   for (let turn = 0; turn < TURNS; turn++) {
-    const content = await ask(line, contents, onEvent, models, home).catch((error) => {
+    const content = await ask({ line, contents, onEvent, models, home, patience: knitted ? { ...patience, rounds: 1 } : patience }).catch((error) => {
       if (knitted) return null;
       throw error;
     });
     if (!content) break;
-    contents.push({ ...content, role: "model" });
+    contents.push(content);
     const calls = content.parts.filter((p) => p.functionCall);
     if (!calls.length) {
       if (knitted) break;

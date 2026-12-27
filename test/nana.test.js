@@ -25,7 +25,7 @@ function model(...turns) {
 
 const run = (line, more = {}) => {
   const events = [];
-  return think({ line, date: "2026-12-27", repo: "a/b", commits, bands: [], look: async () => ({ files: [], more: 0, added: 1, removed: 0 }), note: async () => ({ left: true }), ripBack: async () => ({ waiting: true }), onEvent: (e) => events.push(e), models: ["one", "two"], ...more }).then((made) => ({ made, events }));
+  return think({ line, date: "2026-12-27", repo: "a/b", commits, bands: [], look: async () => ({ files: [], more: 0, added: 1, removed: 0 }), note: async () => ({ left: true }), ripBack: async () => ({ waiting: true }), onEvent: (e) => events.push(e), models: ["one", "two"], patience: { rounds: 2, timeout: 1000, rest: 1 }, ...more }).then((made) => ({ made, events }));
 };
 
 test("she reads, looks closer, knits and says something", async () => {
@@ -48,11 +48,21 @@ test("a chart nobody can knit comes back to her with the reason", async () => {
   assert.match(line.heard[2].body.contents.at(-1).parts[0].functionResponse.response.problem, /9 characters too long/);
 });
 
-test("when one voice is out she tries the next, and with none left she says so", async () => {
-  const line = model(503, [call("knit_day", good)]);
-  await run(line);
-  assert.deepEqual(line.heard.slice(0, 2).map((h) => h.path), ["/v1beta/models/one:generateContent", "/v1beta/models/two:generateContent"]);
-  await assert.rejects(run(model(503, new Error("timed out"))), /two: timed out/);
+test("when one voice is out she tries the next and keeps the one that answered", async () => {
+  const line = model(503, [call("look_at_commit", { id: "aaaaaaa" }, { thoughtSignature: "from two" })], 503, [call("knit_day", good)]);
+  const { events } = await run(line);
+  const tried = line.heard.map((h) => h.path.match(/models\/(\w+)/)[1]);
+  assert.deepEqual(tried.slice(0, 4), ["one", "two", "two", "one"]);
+  assert.equal(line.heard[2].body.contents[1].parts[0].thoughtSignature, "from two");
+  assert.notEqual(line.heard[3].body.contents[1].parts[0].thoughtSignature, "from two");
+  assert.ok(line.heard.every((h) => h.body.contents.every((c) => !("voice" in c))));
+  assert.equal(events.find((e) => e.kind === "silence").why, "said 503");
+});
+
+test("she gives every voice a second chance before she gives up", async () => {
+  const { made } = await run(model(503, 503, 503, [call("knit_day", good)]));
+  assert.equal(made.by, "nana");
+  await assert.rejects(run(model(503, 503, 503, new Error("timed out"))), /two timed out/);
 });
 
 test("losing the voice after the band is knitted does not lose the band", async () => {

@@ -18,7 +18,7 @@ export function dueDates({ castOn, done, now, zone, bedtime, early = false }) {
   return dates;
 }
 
-export async function openHouse({ config, memory, lines, lifeline, door, build = "dev", now = Date.now, models }) {
+export async function openHouse({ config, memory, lines, lifeline, door, build = "dev", now = Date.now, models, patience }) {
   const sweaters = new Map();
   for (const plan of config.sweaters) {
     const kept = await memory.read(`sweater-${plan.slug}`, { days: [], changed: 0 });
@@ -93,6 +93,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
         commits: day.commits,
         bands,
         models,
+        patience,
         home,
         onEvent: tell,
         look: (id) => lookAt(lines.github, { repo: s.repo, id }),

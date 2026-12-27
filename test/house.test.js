@@ -48,7 +48,7 @@ async function world({ now = ticking(night), wants = [], pulled = [], late = tru
   let ties = 0;
   const lifeline = { tie: async () => ({ id: `v${++ties}`, ms: 3 }), pull: async (id) => pulled.push(id), stayUp: async () => {}, rest: async () => {} };
   const lines = createLines({ fetch, gateway: "http://gw" });
-  const open = () => openHouse({ config, memory, lines, lifeline, door: (w) => w === "gingersnap", build: "b1", now, models: ["m"] });
+  const open = () => openHouse({ config, memory, lines, lifeline, door: (w) => w === "gingersnap", build: "b1", now, models: ["m"], patience: { rounds: 1, timeout: 1000, rest: 1 } });
   return { house: await open(), open, asked, issues, dir, memory, lines, fetch, pulled };
 }
 
