@@ -486,6 +486,7 @@ const doing = {
     interrupt();
     band.play("press");
     const s = sweater();
+    if (!s.days.length) return say("Nothing to print", "The needles only hold the hem. Come back tomorrow.");
     if (s.guest) printer.then(({ leaflet }) => keep(new Blob([leaflet(s.chart, s.days, s)], { type: "application/pdf" }), "pdf"));
     else if (!film) window.open(`pattern/${slug}.pdf`, "_blank", "noopener");
     await say("Here, take the pattern", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
