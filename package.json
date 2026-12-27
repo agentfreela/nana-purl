@@ -1,0 +1,12 @@
+{
+  "name": "nana-purl",
+  "version": "1.0.0",
+  "description": "A grandmother who lives on a Fly.io Sprite, reads your commits every night and knits your week into one gloriously ugly sweater.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}
