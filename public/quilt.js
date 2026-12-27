@@ -1,4 +1,4 @@
-import { eachBigStitch, eachSmallStitch } from "/engine/letters.js";
+import { eachBigStitch, eachSmallStitch } from "./engine/letters.js";
 import { ASPECT } from "./fabric.js";
 
 export const KNIT = 1;

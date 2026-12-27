@@ -1,6 +1,6 @@
-import { HEM, TALL, WIDE, isLive, isPurl } from "/engine/chart.js";
-import { smallWidth, wrap } from "/engine/letters.js";
-import { YARNS } from "/engine/yarn.js";
+import { HEM, TALL, WIDE, isLive, isPurl } from "./engine/chart.js";
+import { smallWidth, wrap } from "./engine/letters.js";
+import { YARNS } from "./engine/yarn.js";
 import { CAT, NANA } from "./cast.js";
 import { ASPECT } from "./fabric.js";
 import { GLOW, PURL, Quilt, dye, puff, recast } from "./quilt.js";

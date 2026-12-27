@@ -1,8 +1,8 @@
-import { HEM, TALL, WIDE, knit } from "/engine/chart.js";
-import { readDays } from "/engine/day.js";
-import { inHerSleep } from "/engine/habits.js";
-import { addDays, localTime } from "/engine/when.js";
-import { KINDS, yarn } from "/engine/yarn.js";
+import { HEM, TALL, WIDE, knit } from "./engine/chart.js";
+import { readDays } from "./engine/day.js";
+import { inHerSleep } from "./engine/habits.js";
+import { addDays, localTime } from "./engine/when.js";
+import { KINDS, yarn } from "./engine/yarn.js";
 import { ASPECT, createFabric, createRoom } from "./fabric.js";
 import { BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
 import { TUNE_LONG, createBand, record } from "./sound.js";
@@ -367,7 +367,7 @@ async function sitWith() {
   let quiet = 0;
   let title = "Shh, I am counting";
   for (;;) {
-    const night = await api("/api/night").catch(() => null);
+    const night = await api("api/night").catch(() => null);
     if (mine !== turn) return;
     for (const event of night?.events.slice(heardSoFar) ?? []) {
       heardSoFar++;
@@ -441,7 +441,7 @@ const doing = {
     band.play("alarm");
     set({ ringing: true, busy: true });
     wakeUp();
-    const seen = api("/api/peek", {}).catch(() => null);
+    const seen = api("api/peek", {}).catch(() => null);
     if (!(await say("I am up, I am up", "Let me ring GitHub and see what you did today.", { mine, hold: 200 }))) return;
     set({ ringing: false });
     const today = await seen;
@@ -484,13 +484,13 @@ const doing = {
     band.play("press");
     const s = sweater();
     if (s.guest) printer.then(({ leaflet }) => keep(new Blob([leaflet(s.chart, s.days, s)], { type: "application/pdf" }), "pdf"));
-    else if (!film) window.open(`/pattern/${slug}.pdf`, "_blank", "noopener");
+    else if (!film) window.open(`pattern/${slug}.pdf`, "_blank", "noopener");
     await say("Here, take the pattern", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
   },
   async purse() {
     const mine = interrupt();
     set({ busy: true });
-    const seen = api("/api/purse").catch(() => null);
+    const seen = api("api/purse").catch(() => null);
     if (!(await say("My purse?", "Go on then. I turn it out on the table.", { mine, hold: 300 }))) return;
     const bag = await seen;
     if (mine !== turn) return;
@@ -639,7 +639,7 @@ async function knitYours(typed) {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const from = addDays(localTime(Date.now(), tz).date, -6);
   const reading = readDays(doorbell, { repo, from, count: 7, tz }).catch((error) => error);
-  printer ??= import("/engine/leaflet.js");
+  printer ??= import("./engine/leaflet.js");
   if (!(await say("One moment", `Let me ring GitHub about ${repo}.`, { mine, hold: 500 }))) return;
   const week = await reading;
   if (mine !== turn) return;
@@ -672,7 +672,7 @@ async function ripForReal(word) {
   const mine = turn;
   const s = sweater();
   const top = s.chart.bands.at(-1);
-  const done = await api("/api/rip", { slug, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  const done = await api("api/rip", { slug, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
   if (mine !== turn) return;
   if (!done.ok) return say("No", capital(done.problem), { mine });
   set({ busy: true });
@@ -686,7 +686,7 @@ async function ripForReal(word) {
 
 async function answer(item, yes, word) {
   const mine = turn;
-  const done = await api("/api/answer", { id: item.id, yes, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  const done = await api("api/answer", { id: item.id, yes, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
   if (mine !== turn) return;
   if (!done.ok) return say("No", capital(done.problem), { mine });
   await refresh(3);
@@ -696,7 +696,7 @@ async function answer(item, yes, word) {
 async function refresh(tries = 1) {
   for (let i = 0; i < tries; i++) {
     try {
-      take(await api("/api/sweaters"));
+      take(await api("api/sweaters"));
       return true;
     } catch {
       await pause(1500);

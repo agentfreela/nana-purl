@@ -1,4 +1,4 @@
-import { YARNS } from "/engine/yarn.js";
+import { YARNS } from "./engine/yarn.js";
 import { ASPECT } from "./fabric.js";
 import { dye } from "./quilt.js";
 
