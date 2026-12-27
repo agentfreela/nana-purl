@@ -4,7 +4,7 @@
 
 **Nana lives on a Fly.io Sprite. Every night at 11:45 she wakes up, reads what you committed that day, says something about it and knits it into a terrible Christmas sweater.** After seven days the sweater is finished and you get the knitting pattern as a PDF, with every row, every stitch and how much wool to buy. You could really knit it. You could also not.
 
-**[Visit her](https://nana-purl-caob4.sprites.app)**, press any stitch, and then press KNIT MY WEEK and give her a public repository of your own.
+**[Visit her](https://nana-purl-caob4.sprites.app)**, press any stitch, and then press KNIT MY WEEK and give her a public repository of your own. When the Sprite is out, [her portrait](https://agentfreela.github.io/nana-purl/) still hangs on the wall and tells the same stories.
 
 ## Why she needs a Sprite
 
@@ -58,10 +58,10 @@ sprites POST /nana-purl/policy/network '{"rules":[{"domain":"*","action":"deny"}
 sprites PUT /nana-purl '{"url_settings":{"auth":"public"}}'
 ```
 
-You do not have to wait for tonight. `sprites POST /nana-purl/automations/bedtime/run '{}'` rings the alarm now, and she catches up on every day she missed.
+You do not have to wait for tonight. `sprites POST /nana-purl/automations/bedtime/run '{}'` rings the alarm now, and she catches up on every day she missed. `node src/portrait.js https://YOUR-SPRITE.sprites.app portrait` saves the whole room as plain files for any static host.
 
 ## Tests
 
-`npm test` runs 64 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
+`npm test` runs 65 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
 
 MIT licensed. Knitted by wyy agency during Fly.io Hack-mas 2026.
