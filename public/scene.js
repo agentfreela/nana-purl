@@ -524,7 +524,7 @@ export function measure(p, talk) {
   const head = talk.head ? wrap(talk.head.toUpperCase(), Math.floor(inner * 0.84)) : [];
   const lines = talk.text ? wrap(talk.text, inner) : [];
   const actions = talk.actions ?? [];
-  const tall = Math.ceil((13 + head.length * 11 + (head.length && lines.length ? 3 : 0) + lines.length * 11 + (talk.secret !== undefined ? 15 : 0) + (actions.length ? 19 : 0)) / 2);
+  const tall = Math.ceil((13 + head.length * 11 + (head.length && lines.length ? 3 : 0) + lines.length * 11 + (talk.secret !== undefined || talk.entry !== undefined ? 15 : 0) + (actions.length ? 19 : 0)) / 2);
   const x = p.talk.right ? p.talk.right - broad : p.talk.x;
   return { x, y: p.talk.y, wide: broad, tall, head, lines };
 }
@@ -579,7 +579,15 @@ export function speak(q, p, talk) {
     for (let i = 0; i < wide - 18; i++) if (i % 4 < 2) q.stitch(x0 + 9 + i, at + 11, W.lint);
     const colours = ["lipstick", "dentist", "sofa", "bingo", "heater", "spruce"];
     for (let k = 0; k < Math.min(talk.secret, 20); k++) for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) if (Math.hypot((i - 2) * ASPECT, j - 2.5) < 3.2) q.stitch(x0 + 10 + k * 7 + i, at + 3 + j, W[colours[k % 6]]);
-    spots.push({ id: "secret", x: m.x + 4, y: at >> 1, wide: m.wide - 8, tall: 7 });
+  } else if (talk.entry !== undefined) {
+    for (let i = 0; i < wide - 18; i++) if (i % 4 < 2) q.stitch(x0 + 9 + i, at + 12, W.lint);
+    let tail = talk.entry;
+    while (smallWidth(tail) + tail.length > wide - 28) tail = tail.slice(1);
+    const end = x0 + 11 + q.write(tail, x0 + 10, at + 2, W.basement, true);
+    for (let j = 0; j < 9; j++) q.stitch(end, at + 1 + j, W.heater);
+  }
+  if (talk.secret !== undefined || talk.entry !== undefined) {
+    spots.push({ id: "entry", x: m.x + 4, y: at >> 1, wide: m.wide - 8, tall: 7 });
     at += 15;
   }
   if (talk.actions?.length && left > -1) {

@@ -3,18 +3,19 @@ import { MOTIFS } from "./motifs.js";
 import { clock } from "./when.js";
 
 const HABITS = {
-  late: ["GO TO BED", "owl", ["midnight", "butter", "antacid"]],
-  quiet: ["NOT A PEEP", "sheep", ["bluerinse", "midnight", "butter"]],
-  fix: ["MEND! MEND!", "mitten", ["butter", "cranberry", "spruce"]],
-  feature: ["NEW! NEW!", "gift", ["spruce", "eggnog", "cranberry"]],
-  docs: ["DEAR DIARY", "book", ["handmedown", "oldflame", "mothball"]],
-  test: ["COUNT TWICE", "rose", ["mothball", "bingo", "heater"]],
-  chore: ["CHORES", "broom", ["sofa", "toast", "mothball"]],
-  other: ["ODDS & ENDS", "stocking", ["dentist", "mothball", "cranberry"]],
+  late: { words: ["GO TO BED", "LIGHTS OUT", "BED! NOW!", "SLEEP IT OFF"], motif: "owl", wool: ["midnight", "butter", "antacid"] },
+  quiet: { words: ["NOT A PEEP", "ANYBODY?", "GONE OUT", "HELLO?", "DAY OFF", "SO QUIET"], motif: "sheep", wool: ["bluerinse", "midnight", "butter"] },
+  fix: { words: ["DARN IT", "MEND! MEND!", "PATCHES", "WHO BROKE IT"], motif: "mitten", wool: ["butter", "cranberry", "spruce"] },
+  feature: { words: ["NEW! NEW!", "OOH SHINY", "SHOW-OFF", "BRAND NEW"], motif: "gift", wool: ["spruce", "eggnog", "cranberry"] },
+  docs: { words: ["DEAR DIARY", "WRITE HOME", "READ IT"], motif: "book", wool: ["handmedown", "oldflame", "mothball"] },
+  test: { words: ["COUNT TWICE", "ARE YOU SURE", "CHECK IT"], motif: "rose", wool: ["mothball", "bingo", "heater"] },
+  chore: { words: ["CHORES", "SWEEP UP", "DISHES", "ELBOWS IN"], motif: "broom", wool: ["sofa", "toast", "mothball"] },
+  other: { words: ["ODDS & ENDS", "THIS & THAT", "WELL WELL", "SO BUSY"], motif: "stocking", wool: ["dentist", "mothball", "cranberry"] },
 };
 
-const SPARE_WORDS = ["AGAIN?", "MORE!", "STILL AT IT", "KEEP WARM", "EAT SOUP", "SIT UP", "WELL WELL"];
-const SPARE_WOOL = [["heater", "midnight", "butter"], ["gelatin", "bingo", "mothball"], ["antacid", "oldflame", "spruce"], ["eggnog", "gravy", "cranberry"], ["basement", "butter", "lipstick"]];
+const SPARE_WORDS = ["AGAIN?", "MORE!", "STILL AT IT", "KEEP WARM", "EAT SOUP", "SIT UP"];
+const SPARE_WOOL = [["heater", "midnight", "butter"], ["gelatin", "bingo", "mothball"], ["oldflame", "antacid", "mothball"], ["eggnog", "gravy", "cranberry"], ["basement", "butter", "lipstick"], ["antacid", "oldflame", "spruce"]];
+const from = (list, n) => list.slice(n % list.length).concat(list.slice(0, n % list.length));
 
 export function inHerSleep({ commits, bands }) {
   const before = bands.map((b) => ({ word: b.word, motif: b.motif, ground: b.ground }));
@@ -22,9 +23,10 @@ export function inHerSleep({ commits, bands }) {
   const counts = commits.reduce((all, c) => ({ ...all, [c.kind]: (all[c.kind] ?? 0) + 1 }), {});
   const most = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   const habit = HABITS[!commits.length ? "quiet" : late.length ? "late" : most];
-  const words = [habit[0], ...SPARE_WORDS];
-  const motifs = [habit[1], ...MOTIFS.keys()];
-  const wools = [habit[2], ...SPARE_WOOL];
+  const words = [...habit.words, ...SPARE_WORDS];
+  const motifs = [habit.motif, ...from([...MOTIFS.keys()], before.length * 5)];
+  const worn = (wool) => before.some((b) => b.ground === wool[0]);
+  const wools = [habit.wool, ...from(SPARE_WOOL, before.length)].sort((a, b) => worn(a) - worn(b));
   for (const [ground, ink, spark] of wools)
     for (const word of words)
       for (const motif of motifs) {

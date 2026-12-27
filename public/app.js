@@ -1,4 +1,7 @@
 import { HEM, TALL, WIDE, knit } from "/engine/chart.js";
+import { readDays } from "/engine/day.js";
+import { inHerSleep } from "/engine/habits.js";
+import { addDays, localTime } from "/engine/when.js";
 import { KINDS, yarn } from "/engine/yarn.js";
 import { ASPECT, createFabric, createRoom } from "./fabric.js";
 import { BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
@@ -17,7 +20,18 @@ const band = createBand(film ? (name, options) => heard.push({ at: clock.now / 1
 
 const clock = { now: 0, timers: [] };
 const beat = (ms) => new Promise((done) => clock.timers.push({ at: clock.now + (calm ? Math.min(ms, 400) : ms), done }));
-const settle = () => new Promise((done) => setTimeout(done, 0));
+const errands = new Set();
+const errand = (promise) => {
+  if (film) {
+    errands.add(promise);
+    promise.catch(() => {}).then(() => errands.delete(promise));
+  }
+  return promise;
+};
+const settle = async () => {
+  while (errands.size) await Promise.allSettled([...errands]);
+  await new Promise((done) => setTimeout(done, 0));
+};
 
 let p, base, room, quilt, house, slug;
 let dirty = true;
@@ -32,11 +46,8 @@ const set = (changes) => {
   Object.assign(act, changes);
 };
 
-const api = async (path, body) => {
-  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  return res.json();
-};
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const api = (path, body) => errand(fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((res) => res.json()));
+const pause = (ms) => errand(new Promise((done) => setTimeout(done, ms)));
 
 const plural = (n, word, many = `${word}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? word : many}`;
 const small = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -73,7 +84,6 @@ const wool = () => {
   return { ground, ink: yarn(choice?.ink ?? "mothball"), light: ["mothball", "eggnog", "butter", "antacid", "bluerinse", "gelatin", "handmedown", "lint"].includes(choice?.ground) };
 };
 
-const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const ahead = (s) => (s.slug && !s.chart.finished ? Array.from({ length: 7 - s.days.length }, (_, i) => dayName(addDays(s.castOn, s.days.length + i)).toUpperCase()) : []);
 
 function fit() {
@@ -197,8 +207,10 @@ async function loop(t) {
   sleeping = false;
 }
 
-async function say(head, text, { actions, hold = 0, secret, mine = turn, slow = 1 } = {}) {
-  const talk = { head, text, actions, secret, shown: 0 };
+const typing = () => act.talk?.secret !== undefined || act.talk?.entry !== undefined;
+
+async function say(head, text, { actions, hold = 0, secret, entry, mine = turn, slow = 1 } = {}) {
+  const talk = { head, text, actions, secret, entry, shown: 0 };
   $("said").textContent = `${head ? `${head}${/[?!.]$/.test(head) ? "" : "."} ` : ""}${text}`;
   const m = measure(p, talk);
   talk.letters = [...m.head, ...m.lines].reduce((n, l) => n + l.length, 0);
@@ -241,14 +253,14 @@ const lifelineOf = (s) => {
   return s.chart.finished || !top ? { tied: null, tag: "" } : { tied: top.from, tag: day.lifeline ?? "" };
 };
 
-async function knitRows(from, to, mine) {
-  const rate = to - from > 24 ? 190 : 240;
+async function knitRows(from, to, mine, rate = to - from > 24 ? 190 : 240) {
+  const steps = rate < 100 ? 2 : 6;
   for (let r = from; r < to; r++) {
-    for (let k = 1; k <= 6; k++) {
-      set({ rows: r, part: { cols: Math.round((WIDE * k) / 6) - (k === 6 ? 1 : 0), left: r % 2 === 0, beat: r * 6 + k }, needle: r * 3 + (k >> 1) });
+    for (let k = 1; k <= steps; k++) {
+      set({ rows: r, part: { cols: Math.round((WIDE * k) / steps) - (k === steps ? 1 : 0), left: r % 2 === 0, beat: r * 6 + k }, needle: r * 3 + (k >> 1) });
       set({ free: workingYarn(p, act.rows, act.part), eyes: act.blinking ? act.eyes : "down" });
       if (k % 2) band.play("clack", { n: r * 3 + k });
-      await beat(rate / 6);
+      await beat(rate / steps);
       if (mine !== turn) return false;
     }
   }
@@ -318,6 +330,7 @@ async function replay(index = sweater().days.length - 1) {
   const before = index ? { tied: s.chart.bands[index - 1].from, tag: s.days[index - 1].lifeline ?? "" } : { tied: null, tag: "" };
   set({ busy: true, rows: top.from, ...before, talk: null, asleep: true, eyes: "shut", want: 0.05, minute: 1425 });
   placeActions();
+  lookUp();
   const title = `${dayWords(day.date)}, 11:45 pm`;
   await beat(900);
   if (mine !== turn) return;
@@ -420,7 +433,10 @@ const doing = {
     if (!(await say(`${dayWords(today.date)}, so far`, text, { mine, actions: [{ id: "replay", label: "SHOW ME LAST NIGHT", ground: "spruce" }] }))) return;
     set({ busy: false });
   },
-  replay: () => replay(),
+  replay: () => {
+    if (sweater().guest) choose(house.sweaters[0].slug);
+    return replay();
+  },
   async rip() {
     interrupt();
     const day = sweater().days.at(-1);
@@ -433,6 +449,7 @@ const doing = {
     const top = s.chart.bands.at(-1);
     set({ busy: true, talk: null });
     placeActions();
+    lookUp();
     if (s.chart.finished) set({ rows: top.from + top.rows });
     if (!(await unravel(top.from + top.rows, top.from, mine))) return;
     if (!(await say("Gone", "And back to the lifeline. For you I only pretend. Watch, there it is again.", { mine, hold: 700 }))) return;
@@ -446,8 +463,9 @@ const doing = {
   async print() {
     interrupt();
     band.play("press");
-    if (!film) window.open(`/pattern/${slug}.pdf`, "_blank", "noopener");
     const s = sweater();
+    if (s.guest) printer.then(({ leaflet }) => keep(new Blob([leaflet(s.chart, s.days, s)], { type: "application/pdf" }), "pdf"));
+    else if (!film) window.open(`/pattern/${slug}.pdf`, "_blank", "noopener");
     await say("Here, take the pattern", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
   },
   async purse() {
@@ -490,22 +508,27 @@ const doing = {
     band.play("press");
     set({ talk: null, busy: true });
     placeActions();
-    for (let k = 1; k <= 7; k++) {
-      set({ lift: Math.round(230 * (k / 7) ** 2) });
-      await beat(38);
-      if (mine !== turn) return;
-    }
     const next = house.sweaters[(house.sweaters.findIndex((s) => s.slug === slug) + 1) % house.sweaters.length];
-    choose(next.slug);
-    for (let k = 7; k >= 0; k--) {
-      set({ lift: Math.round(230 * (k / 7) ** 2) });
-      await beat(38);
-      if (mine !== turn) return;
-    }
+    if (!(await change(next, mine))) return;
     set({ busy: false });
     const dates = next.days.length ? `${dayName(next.days[0].date)} to ${dayName(next.days.at(-1).date)}` : "";
-    if (next.gift) return say("A present for you lot", `This is the real week of ${next.repo}, ${dates}. I read every commit and knitted it. It itches.`, { mine });
+    if (next.guest) return say("And this one is yours", `That is ${next.repo}, ${dates}. I kept it warm for you.`, { mine, actions: TAKE_HOME });
+    if (next.gift) return say("A present for you lot", `This is the real week of ${next.repo}, ${dates}. I read every commit and knitted it. It itches.`, { mine, actions: KNIT_MINE });
     return say("My own dear one", "This one is my memory. I write nothing else down, so be careful with it.", { mine });
+  },
+  async mine() {
+    interrupt();
+    askRepo();
+  },
+  async knit() {
+    hear($("entry").value);
+  },
+  async photo() {
+    const { talk } = act;
+    set({ talk: null });
+    draw();
+    canvas.toBlob((blob) => keep(blob, "jpg"), "image/jpeg", 0.93);
+    set({ talk });
   },
   async yes() {
     const item = house.waiting[0];
@@ -532,15 +555,95 @@ function choose(next) {
   }));
 }
 
-let onWord = null;
-function askWord(then) {
-  onWord = then;
-  say("The magic word", "Only my grandchild knows it. Type it and press Enter.", { secret: 0 });
-  const input = $("secret");
+const KNIT_MINE = [{ id: "mine", label: "KNIT MY WEEK", ground: "spruce" }];
+const TAKE_HOME = [{ id: "print", label: "PATTERN", ground: "spruce" }, { id: "photo", label: "PICTURE", ground: "cranberry" }];
+
+let onEntry = null;
+function askFor(head, text, more, then) {
+  onEntry = then;
+  say(head, text, more);
+  const input = $("entry");
+  input.type = more.secret === undefined ? "text" : "password";
+  input.setAttribute("aria-label", head);
   input.value = "";
   input.hidden = false;
   placeActions();
   input.focus();
+}
+
+const askWord = (then) => askFor("The magic word", "Only my grandchild knows it. Type it and press Enter.", { secret: 0 }, then);
+const askRepo = (head = "Whose week?", text = "Give me a public repository, the way it is written on the door. Like superfly/flyctl.") => askFor(head, text, { entry: "", actions: [{ id: "knit", label: "KNIT IT", ground: "spruce" }] }, knitYours);
+
+function hear(text) {
+  const then = onEntry;
+  if (!then) return;
+  onEntry = null;
+  $("entry").value = "";
+  $("entry").hidden = true;
+  then(text);
+}
+
+function keep(blob, kind) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `nana-purl-${sweater().title}.${kind}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+const lookUp = () => p.tower && scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+
+async function change(next, mine) {
+  lookUp();
+  for (let k = 1; k <= 15; k++) {
+    if (k === 8) choose(next.slug);
+    set({ lift: Math.round(230 * ((k < 8 ? k : 15 - k) / 7) ** 2) });
+    await beat(38);
+    if (mine !== turn) return false;
+  }
+  return true;
+}
+
+const doorbell = {
+  call: (method, path) => errand(fetch(`https://api.github.com${path}`).then(async (res) => ({ status: res.status, body: await res.json() }))),
+};
+let printer = null;
+
+async function knitYours(typed) {
+  const repo = typed.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").match(/^[\w.-]+\/[\w.-]+/)?.[0].replace(/\.git$/, "");
+  if (!repo) return askRepo("Come again?");
+  const mine = interrupt();
+  set({ busy: true });
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const from = addDays(localTime(Date.now(), tz).date, -6);
+  const reading = readDays(doorbell, { repo, from, count: 7, tz }).catch((error) => error);
+  printer ??= import("/engine/leaflet.js");
+  if (!(await say("One moment", `Let me ring GitHub about ${repo}.`, { mine, hold: 500 }))) return;
+  const week = await reading;
+  if (mine !== turn) return;
+  if (week instanceof Error) {
+    set({ busy: false });
+    if (/404/.test(week.message)) return askRepo("Nobody by that name", "Is it private? I can only ring the public ones. Try another.");
+    return say("Engaged", /403|429/.test(week.message) ? "GitHub says you rang too often this hour. Have some soup and try again later." : "GitHub did not pick up. Try again in a minute.", { mine });
+  }
+  const days = [];
+  for (const { date, commits } of week) {
+    const made = inHerSleep({ commits, bands: days.map((d) => d.choice) });
+    days.push({ date, commits, ...made, note: null, lifeline: null, log: [] });
+  }
+  const guest = { slug: "yours", title: repo.split("/")[1], repo, castOn: from, gift: true, guest: true, days, chart: knit(days) };
+  house.sweaters = [...house.sweaters.filter((s) => !s.guest), guest];
+  if (!film) history.replaceState(null, "", `?knit=${repo}`);
+  set({ talk: null });
+  placeActions();
+  if (!(await change(guest, mine))) return;
+  if (!(await knitRows(HEM, guest.chart.bands.at(-1).from + guest.chart.bands.at(-1).rows, mine, 46))) return;
+  set({ rows: guest.chart.rows.length, busy: false, brow: 1 });
+  band.play("tada");
+  const all = days.flatMap((d) => d.commits);
+  const late = all.filter((c) => c.minute < 300).length;
+  await say(all.length ? "There, all yours" : "Well, it is quiet", all.length ? `${plural(all.length, "commit")} in seven days${late ? `, ${late < 13 ? spell(late) : late} with a bell on for the hour` : ""}. For strangers I knit in my sleep, so these are my usual words. It itches all the same.` : `Seven days of ${repo} and not one commit. I knitted it anyway.`, { mine, actions: TAKE_HOME });
+  set({ brow: 0 });
 }
 
 async function ripForReal(word) {
@@ -581,8 +684,10 @@ async function refresh(tries = 1) {
 }
 
 function take(next) {
+  const guest = house?.sweaters.find((s) => s.guest);
   house = next;
   for (const s of house.sweaters) s.chart = knit(s.days);
+  if (guest) house.sweaters.push(guest);
   choose(house.sweaters.some((s) => s.slug === slug) ? slug : (query.get("sweater") ?? house.show ?? house.sweaters[0].slug));
   set({ minute: minuteIn(house.zone) });
 }
@@ -607,12 +712,12 @@ function placeButtons() {
 function placeActions() {
   const holder = $("actions");
   holder.replaceChildren();
-  const input = $("secret");
-  if (act.talk?.secret === undefined) input.hidden = true;
+  const input = $("entry");
+  if (!typing()) input.hidden = true;
   if (!act.talk) return;
   const m = speak(new Quilt(p.cols, p.rows), p, act.talk);
   for (const spot of m.spots) {
-    const el = spot.id === "secret" ? input : document.createElement("button");
+    const el = spot.id === "entry" ? input : document.createElement("button");
     Object.assign(el.style, { left: `${spot.x * p.col}px`, top: `${(spot.y * p.col) / ASPECT}px`, width: `${spot.wide * p.col}px`, height: `${(spot.tall * p.col) / ASPECT}px` });
     if (el === input) continue;
     el.textContent = spot.label;
@@ -678,20 +783,13 @@ canvas.addEventListener("click", (event) => {
   }
 });
 
-$("secret").addEventListener("input", (event) => {
-  if (act.talk?.secret === undefined) return;
-  act.talk.secret = event.target.value.length;
+$("entry").addEventListener("input", (event) => {
+  if (!typing()) return;
+  if (act.talk.entry === undefined) act.talk.secret = event.target.value.length;
+  else act.talk.entry = event.target.value;
   paintLater();
 });
-$("secret").addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || !onWord) return;
-  const word = event.target.value;
-  event.target.value = "";
-  event.target.hidden = true;
-  const then = onWord;
-  onWord = null;
-  then(word);
-});
+$("entry").addEventListener("keydown", (event) => event.key === "Enter" && hear(event.target.value));
 
 async function hello(again = false) {
   if (house.busy) return sitWith();
@@ -708,7 +806,7 @@ async function hello(again = false) {
     if (!(await say(...first, { mine, hold: 2600 }))) return;
   }
   const n = sweater().days.length;
-  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, "Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.", { mine });
+  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, "Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.", { mine, actions: sweater().guest ? TAKE_HOME : KNIT_MINE });
 }
 
 let sawBedtime = false;
@@ -725,7 +823,8 @@ async function begin() {
   if (!house) return say("Nobody home", "The computer did not wake up. Try the door again in a minute.");
   if (film) return;
   await beat(700);
-  hello();
+  if (query.has("knit")) knitYours(query.get("knit"));
+  else hello();
   for (;;) {
     await beat(5000);
     const late = minuteIn(house.zone);
@@ -734,7 +833,7 @@ async function begin() {
       await refresh(2);
       if (house.busy) sitWith();
     }
-    if (!act.asleep && !act.busy && !act.party && act.talk?.secret === undefined && clock.now - quietSince > 55_000) nodOff();
+    if (!act.asleep && !act.busy && !act.party && !typing() && clock.now - quietSince > 55_000) nodOff();
   }
 }
 
@@ -743,7 +842,7 @@ await begin();
 if (film) {
   Object.assign(window, {
     __ready: true,
-    nana: { act, set, clock, advance, draw, press, hello, replay, say, tellStitch, interrupt, choose, beat, nodOff, wakeUp, heard, record, get plan() { return p; }, get house() { return house; }, sweater, stitchAt, setTurn: () => ++turn },
+    nana: { act, set, clock, advance, draw, press, hello, replay, knitYours, say, tellStitch, interrupt, choose, beat, nodOff, wakeUp, heard, record, get plan() { return p; }, get house() { return house; }, sweater, stitchAt, setTurn: () => ++turn },
   });
   draw();
 }
