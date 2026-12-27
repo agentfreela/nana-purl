@@ -268,18 +268,21 @@ async function unravel(from, to, mine) {
   return true;
 }
 
-function lineFor(event, day) {
-  const n = day.commits.length;
+function lineFor(event) {
   switch (event.kind) {
     case "read":
       if (!event.count) return "I rang GitHub on the connector. Not one commit today. Not one.";
-      return `I rang GitHub on the connector. ${capital(spell(event.count))} ${event.count === 1 ? "commit" : "commits"} today${n > 1 ? `, the first at ${oclock(event.first)} and the last at ${oclock(event.last)}` : `, at ${oclock(event.first)}`}.`;
+      return `I rang GitHub on the connector. ${capital(spell(event.count))} ${event.count === 1 ? "commit" : "commits"} today${event.count > 1 ? `, the first at ${oclock(event.first)} and the last at ${oclock(event.last)}` : `, at ${oclock(event.first)}`}.`;
     case "lifeline":
       return event.id ? `First a lifeline through the stitches. That is checkpoint ${event.id}. If I ruin this, we all go back to here.` : null;
     case "look":
       return `Let me hold ${event.id} up to the light. ${plural(event.added, "line")} in, ${event.removed} out.`;
     case "tangle":
       return "No, no. Nobody could knit that. Again.";
+    case "silence":
+      return "Now where did I put my words. Hold on, dear, it is a busy night on the line.";
+    case "trouble":
+      return "GitHub is not picking up. I try again tomorrow night, and I knit both days.";
     case "dozed":
       return "I dozed off for a minute there. My hands kept going.";
     case "note":
@@ -291,14 +294,27 @@ function lineFor(event, day) {
   }
 }
 
+async function tell(event, title, mine) {
+  if (event.kind === "pick") {
+    set({ brow: 1 });
+    const on = await say(title, event.remark, { hold: 900, mine });
+    if (on) set({ brow: 0 });
+    return on;
+  }
+  if (event.kind === "look") set({ eyes: "down" });
+  const line = lineFor(event);
+  return line ? say(title, line, { hold: 700, mine }) : mine === turn;
+}
+
+const farewell = (top) => `${plural(top.rows, "row")}, ${(top.rows * WIDE).toLocaleString("en-US")} stitches. Now the computer goes back to sleep, and so should you.`;
+
 async function replay(index = sweater().days.length - 1) {
   const s = sweater();
   const day = s.days[index];
   if (!day) return say("Patience", "I have not knitted a single day yet. I start tonight, at a quarter to midnight.");
   const mine = interrupt();
   const top = s.chart.bands[index];
-  const partial = { ...s, days: s.days.slice(0, index), chart: knit(s.days.slice(0, index)) };
-  const before = index ? { tied: partial.chart.bands.at(-1).from, tag: s.days[index - 1].lifeline ?? "" } : { tied: null, tag: "" };
+  const before = index ? { tied: s.chart.bands[index - 1].from, tag: s.days[index - 1].lifeline ?? "" } : { tied: null, tag: "" };
   set({ busy: true, rows: top.from, ...before, talk: null, asleep: true, eyes: "shut", want: 0.05, minute: 1425 });
   placeActions();
   const title = `${dayWords(day.date)}, 11:45 pm`;
@@ -313,27 +329,52 @@ async function replay(index = sweater().days.length - 1) {
   if (!(await say(title, "There goes my alarm. It wakes the whole computer up, not just me.", { hold: 900, mine }))) return;
   let looks = 0;
   for (const event of day.log ?? []) {
-    if (event.kind === "look" && looks++) continue;
-    if (event.kind === "pick") {
-      set({ brow: 1 });
-      if (!(await say(title, day.remark, { hold: 900, mine }))) return;
-      set({ brow: 0 });
-      continue;
-    }
-    if (event.kind === "knit") {
-      if (!(await knitRows(top.from, top.from + top.rows, mine))) return;
-      continue;
-    }
+    if (event.kind === "silence" || (event.kind === "look" && looks++)) continue;
     if (event.kind === "lifeline") set({ tied: top.from, tag: event.id ?? "" });
-    if (event.kind === "look") set({ eyes: "down" });
-    const line = lineFor(event, day);
-    if (line && !(await say(title, line, { hold: 700, mine }))) return;
+    if (!(event.kind === "knit" ? await knitRows(top.from, top.from + top.rows, mine) : await tell(event, title, mine))) return;
   }
   set({ rows: s.chart.rows.length });
   if (s.chart.finished) band.play("tada");
-  const stitches = (top.rows * WIDE).toLocaleString("en-US");
-  await say(title, `${plural(top.rows, "row")}, ${stitches} stitches. Now the computer goes back to sleep, and so should you.`, { mine, hold: 400 });
+  await say(title, farewell(top), { mine, hold: 400 });
   if (mine === turn) set({ busy: false, minute: minuteIn(house.zone) });
+}
+
+async function sitWith() {
+  const mine = interrupt();
+  wakeUp();
+  set({ busy: true });
+  let heardSoFar = 0;
+  let quiet = 0;
+  let title = "Shh, I am counting";
+  for (;;) {
+    const night = await api("/api/night").catch(() => null);
+    if (mine !== turn) return;
+    for (const event of night?.events.slice(heardSoFar) ?? []) {
+      heardSoFar++;
+      if (event.kind === "read") title = `${dayWords(event.date)}, live`;
+      if (event.kind === "silence" && quiet++) continue;
+      if (event.kind !== "knit") {
+        if (event.kind === "lifeline") set({ tied: act.rows, tag: event.id ?? "" });
+        if (!(await tell(event, title, mine))) return;
+        continue;
+      }
+      await refresh(3);
+      if (event.slug !== slug) choose(event.slug);
+      const top = sweater().chart.bands.find((b) => b.from === event.from);
+      if (!top) continue;
+      set({ rows: top.from, tied: top.from });
+      if (!(await knitRows(top.from, top.from + top.rows, mine))) return;
+      set({ rows: sweater().chart.rows.length });
+      if (event.finished) band.play("tada");
+      if (!(await say(title, farewell(top), { mine, hold: 900 }))) return;
+    }
+    if (night && !night.busy) break;
+    set({ needle: act.needle + 1 });
+    await beat(1500);
+    if (mine !== turn) return;
+  }
+  await refresh(3);
+  set({ busy: false });
 }
 
 function storyOf(r, c) {
@@ -652,6 +693,7 @@ $("secret").addEventListener("keydown", (event) => {
 });
 
 async function hello(again = false) {
+  if (house.busy) return sitWith();
   const mine = interrupt();
   wakeUp();
   const slept = house.naps?.last ?? 0;
@@ -668,6 +710,9 @@ async function hello(again = false) {
   await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, "Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.", { mine });
 }
 
+let sawBedtime = false;
+const bedtime = () => house.bedtime.split(":").reduce((h, m) => Number(h) * 60 + Number(m));
+
 async function begin() {
   fit();
   addEventListener("resize", () => {
@@ -682,6 +727,12 @@ async function begin() {
   hello();
   for (;;) {
     await beat(5000);
+    const late = minuteIn(house.zone);
+    if (late === bedtime() + 1 && !sawBedtime) {
+      sawBedtime = true;
+      await refresh(2);
+      if (house.busy) sitWith();
+    }
     if (!act.asleep && !act.busy && !act.party && act.talk?.secret === undefined && clock.now - quietSince > 55_000) nodOff();
   }
 }

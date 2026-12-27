@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BODY, BUSY, HEM, PLAIN, QUIET, TALL, WEEK, WIDE, YOKE, bandRows, checkChoice, countYarn, isLive, knit, liveStitches, neckOpening, placeCommits, runs } from "../src/engine/chart.js";
+import { BODY, BUSY, HEM, PLAIN, QUIET, TALL, WEEK, WIDE, YOKE, bandRows, checkChoice, contrast, countYarn, isLive, knit, liveStitches, neckOpening, placeCommits, runs, shade } from "../src/engine/chart.js";
 import { readBack } from "../src/engine/readback.js";
 import { MOTIFS } from "../src/engine/motifs.js";
 import { wordWidth } from "../src/engine/letters.js";
@@ -133,4 +133,11 @@ test("the longest word still fits between its edges", () => {
   assert.ok(checkChoice({ word: "WWWWWWWWW", motif: "cat", ground: "eggnog", ink: "cranberry", spark: "spruce" }).ok);
   assert.ok(wordWidth("WWWWWWWWW") <= WIDE - 24);
   assert.equal(new Set(YARNS.map((y) => y.name)).size, YARNS.length);
+});
+
+test("the shade she reads about is the shade the wool has", () => {
+  assert.equal(shade("mothball"), "very light");
+  assert.equal(shade("sofa"), "light");
+  assert.equal(shade("midnight"), "very dark");
+  for (const a of YARNS) for (const b of YARNS) if (shade(a.id) === "very light" && ["dark", "very dark"].includes(shade(b.id))) assert.ok(contrast(a.id, b.id) >= 2.4, `${a.id} on ${b.id}`);
 });

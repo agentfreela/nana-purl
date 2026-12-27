@@ -76,7 +76,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
     },
   });
 
-  async function knitDay(s, date, tell) {
+  async function knitDay(s, date, tell, throat) {
     const day = { date, commits: [], choice: null, remark: "", by: "nana", note: null, lifeline: null };
     day.commits = await readDay(lines.github, { repo: s.repo, date, tz: config.zone });
     tell({ kind: "read", date, count: day.commits.length, first: day.commits[0]?.minute ?? null, last: day.commits.at(-1)?.minute ?? null });
@@ -94,6 +94,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
         bands,
         models,
         patience,
+        throat,
         home,
         onEvent: tell,
         look: (id) => lookAt(lines.github, { repo: s.repo, id }),
@@ -137,6 +138,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
     const started = now();
     events = [];
     const tell = (event) => events.push({ t: now() - started, ...event });
+    const throat = {};
     working = (async () => {
       tell({ kind: "wake", reason });
       let knitted = 0;
@@ -145,7 +147,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
         for (const date of dueDates({ castOn: s.castOn, done: s.days.length, now: now(), zone: config.zone, bedtime: config.bedtime, early })) {
           const first = events.length;
           try {
-            const day = await knitDay(s, date, tell);
+            const day = await knitDay(s, date, tell, throat);
             day.log = events.slice(first);
             await save(s);
             knitted++;
@@ -179,7 +181,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
       zone: config.zone,
       bedtime: config.bedtime,
       home: config.home,
-      show: config.show ?? config.sweaters[0].slug,
+      show: config.show ?? ([...sweaters.values()].find((s) => s.days.length) ?? config.sweaters[0]).slug,
       busy: Boolean(working),
       sweaters: [...sweaters.values()].map(({ slug, title, repo, castOn, gift, days }) => ({ slug, title, repo, castOn, gift: Boolean(gift), days: days.map(({ lifeline: tied, ...d }) => ({ ...d, lifeline: tied?.id ?? null })) })),
       waiting: basket.waiting().map(({ id, action, details, why, at }) => ({ id, action, details, why, at })),

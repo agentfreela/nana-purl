@@ -48,6 +48,15 @@ test("a chart nobody can knit comes back to her with the reason", async () => {
   assert.match(line.heard[2].body.contents.at(-1).parts[0].functionResponse.response.problem, /9 characters too long/);
 });
 
+test("she does not shout the same thing twice, on this sweater or on the ones she told us about", async () => {
+  const bands = [{ word: "TRY AGAIN", motif: "mug", ground: "spruce", ink: "butter", spark: "antacid", commits: [{ minute: 600, kind: "fix" }] }];
+  const line = model([call("knit_day", { ...good, word: "Once again" })], [call("knit_day", { ...good, word: "Leftovers" })], [call("knit_day", good)]);
+  const { made, events } = await run(line, { bands });
+  assert.equal(made.choice.word, "GO TO BED");
+  assert.deepEqual(events.filter((e) => e.kind === "tangle").map((e) => e.problems.length), [1, 1]);
+  assert.match(events.find((e) => e.kind === "tangle").problems[0], /AGAIN is already on this sweater/);
+});
+
 test("when one voice is out she tries the next and keeps the one that answered", async () => {
   const line = model(503, [call("look_at_commit", { id: "aaaaaaa" }, { thoughtSignature: "from two" })], 503, [call("knit_day", good)]);
   const { events } = await run(line);

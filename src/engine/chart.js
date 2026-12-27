@@ -52,6 +52,13 @@ export function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+const SHADES = [[0.6, "very light"], [0.36, "light"], [0.162, "medium"], [0.05, "dark"], [0, "very dark"]];
+
+export function shade(id) {
+  const lit = luminance(YARNS[yarn(id)].hex);
+  return SHADES.find(([from]) => lit >= from)[1];
+}
+
 export function checkChoice(choice, before = []) {
   const problems = [];
   const word = String(choice.word || "").toUpperCase().trim().replace(/\s+/g, " ");

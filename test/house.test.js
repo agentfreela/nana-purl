@@ -48,7 +48,7 @@ async function world({ now = ticking(night), wants = [], pulled = [], late = tru
   let ties = 0;
   const lifeline = { tie: async () => ({ id: `v${++ties}`, ms: 3 }), pull: async (id) => pulled.push(id), stayUp: async () => {}, rest: async () => {} };
   const lines = createLines({ fetch, gateway: "http://gw" });
-  const open = () => openHouse({ config, memory, lines, lifeline, door: (w) => w === "gingersnap", build: "b1", now, models: ["m"], patience: { rounds: 1, timeout: 1000, rest: 1 } });
+  const open = (more) => openHouse({ config, memory, lines, lifeline, door: (w) => w === "gingersnap", build: "b1", now, models: ["m"], patience: { rounds: 1, timeout: 1000, rest: 1 }, ...more });
   return { house: await open(), open, asked, issues, dir, memory, lines, fetch, pulled };
 }
 
@@ -127,6 +127,19 @@ test("a dead phone line knits nothing, a dead voice knits in its sleep", async (
   mute.lines.model.call = async () => ({ status: 503, body: {} });
   assert.deepEqual(await mute.house.wake({ only: "first" }), { knitted: 2 });
   assert.equal(mute.house.view().sweaters[0].days[0].by, "sleep");
+});
+
+test("the voice that answers first stays with her until morning", async () => {
+  const w = await world();
+  const call = w.lines.model.call;
+  const tried = [];
+  w.lines.model.call = async (method, url, body) => {
+    tried.push(url.match(/models\/(\w+)/)[1]);
+    return tried.at(-1) === "hoarse" ? { status: 503, body: {} } : call(method, url, body);
+  };
+  const house = await w.open({ models: ["hoarse", "clear"] });
+  assert.deepEqual(await house.wake({ only: "first" }), { knitted: 2 });
+  assert.deepEqual(tried, ["hoarse", "clear", "clear", "clear", "clear"]);
 });
 
 test("the lifeline waits its turn and gives up politely", async () => {
