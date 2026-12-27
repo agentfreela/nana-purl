@@ -2,7 +2,7 @@
 
 ![Nana Purl, knitted from head to toe, next to a loud Christmas sweater made of one real week of commits](public/card.jpg)
 
-**Nana lives on a Fly.io Sprite. Every night at 11:45 she wakes up, reads what you committed that day, says something about it and knits it into a terrible Christmas sweater.** After seven days the sweater is finished and you get the knitting pattern as a PDF, with every row, every stitch and how much wool to buy. You could really knit it. You could also not.
+**Nana lives on a Fly.io Sprite. Every night at 11:45 she wakes up, reads what you committed that day, says something about it and knits it into a terrible Christmas sweater.** After seven days the sweater is finished and you get the knitting pattern as a PDF, with every row, every stitch and how much wool to buy. You could really knit it. You could also not. Then she casts on the next one.
 
 **[Visit her](https://nana-purl-caob4.sprites.app)**, press any stitch, and then press KNIT MY WEEK and give her a public repository of your own. When the Sprite is out, [her portrait](https://agentfreela.github.io/nana-purl/) still hangs on the wall and tells the same stories.
 
@@ -62,6 +62,6 @@ You do not have to wait for tonight. `sprites POST /nana-purl/automations/bedtim
 
 ## Tests
 
-`npm test` runs 65 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
+`npm test` runs 66 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
 
 MIT licensed. Knitted by wyy agency during Fly.io Hack-mas 2026.
