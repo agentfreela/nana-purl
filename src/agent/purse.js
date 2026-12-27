@@ -1,7 +1,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
-const KEYS = /\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AIza[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{30,}|sk-[A-Za-z0-9_-]{24,}|fm[12]_[A-Za-z0-9+/=,_-]{40,}|FlyV1 fm|xox[abpr]-[A-Za-z0-9-]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)/;
+const KEYS = /\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AIza[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{30,}|sk-[A-Za-z0-9_-]{24,}|fm[12]_[A-Za-z0-9+/=,_-]{40,}|FlyV1 fm[12]_|xox[abpr]-[A-Za-z0-9-]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)/;
 
 export function hasKey(text) {
   return KEYS.test(text);
