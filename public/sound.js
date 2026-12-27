@@ -56,7 +56,7 @@ export const SOUNDS = {
     hiss(ctx, out, hush, { at, hz: 900, q: 0.8, long: 0.04, loud: 0.08 });
   },
   alarm(ctx, out, hush, at) {
-    for (let k = 0; k < 26; k++) for (const [hz, loud] of [[k % 2 ? 1320 : 1110, 0.034], [k % 2 ? 2790 : 2360, 0.012]]) tone(ctx, out, { at: at + k * 0.042, hz, long: 0.11, loud: loud * Math.min(1, 0.4 + k * 0.1) });
+    for (let k = 0; k < 26; k++) for (const [hz, loud] of [[k % 2 ? 1175 : 988, 0.026], [k % 2 ? 2480 : 2090, 0.007]]) tone(ctx, out, { at: at + k * 0.042, hz, long: 0.12, loud: loud * Math.min(1, 0.3 + k * 0.08) });
   },
   rip(ctx, out, hush, at, { n = 0 } = {}) {
     hiss(ctx, out, hush, { at, hz: 700 + (n % 5) * 90, to: 2300, q: 2.4, long: 0.06, loud: 0.13, from: (n % 11) * 0.04 });
