@@ -4,22 +4,8 @@ import { BODY, BUSY, HEM, PLAIN, QUIET, TALL, WEEK, WIDE, YOKE, bandRows, checkC
 import { readBack } from "../src/engine/readback.js";
 import { MOTIFS } from "../src/engine/motifs.js";
 import { wordWidth } from "../src/engine/letters.js";
-import { KINDS, YARNS } from "../src/engine/yarn.js";
-
-const kinds = Object.keys(KINDS);
-
-export function week(counts, seed = 7) {
-  let n = seed;
-  const roll = (max) => (n = (n * 1103515245 + 12345) % 2147483648) % max;
-  const motifs = [...MOTIFS.keys()];
-  const wool = [["eggnog", "cranberry", "spruce"], ["basement", "butter", "heater"], ["antacid", "oldflame", "mothball"], ["bingo", "gelatin", "butter"], ["sofa", "toast", "mothball"], ["mothball", "dentist", "lipstick"], ["oldflame", "handmedown", "butter"]];
-  const words = ["MOVED IN", "UP AT 3 AM", "OH, NO", "TESTS PASS", "RIP IT", "7 FIXES!", "GO TO BED"].map((w) => w.replace(",", "."));
-  return counts.map((count, i) => ({
-    date: `2026-12-${20 + i}`,
-    commits: Array.from({ length: count }, () => ({ minute: roll(1440), kind: kinds[roll(kinds.length)], subject: "x", id: "abc1234" })).sort((a, b) => a.minute - b.minute),
-    choice: { word: words[i], motif: motifs[(i * 5) % motifs.length], ground: wool[i][0], ink: wool[i][1], spark: wool[i][2], remark: "" },
-  }));
-}
+import { YARNS } from "../src/engine/yarn.js";
+import { week } from "./helpers.js";
 
 test("a full week is always one hundred and eighty rows, whatever the week was like", () => {
   for (const counts of [[0, 0, 0, 0, 0, 0, 0], [30, 30, 30, 30, 30, 30, 30], [1, 0, 9, 0, 12, 3, 40], [8, 8, 8, 0, 8, 8, 8], [5, 5, 5, 5, 5, 5, 5]]) {
