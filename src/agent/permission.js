@@ -1,6 +1,6 @@
 import { randomUUID, scryptSync, timingSafeEqual, randomBytes } from "node:crypto";
 import { LATE_UNTIL } from "../engine/chart.js";
-import { clock } from "./github.js";
+import { clock } from "../engine/when.js";
 
 export const NOTE_TITLE = 80;
 export const NOTE_BODY = 600;

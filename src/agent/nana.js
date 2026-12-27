@@ -2,7 +2,7 @@ import { YARNS, KINDS } from "../engine/yarn.js";
 import { MOTIFS } from "../engine/motifs.js";
 import { checkChoice, LATE_UNTIL, LONGEST_WORD, shade } from "../engine/chart.js";
 import { plain } from "../engine/letters.js";
-import { clock } from "./github.js";
+import { clock } from "../engine/when.js";
 import { noteProblems, NOTE_BODY, NOTE_TITLE } from "./permission.js";
 
 export const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-4-helium", "gemini-3.8-flash"];
@@ -178,7 +178,7 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
       const checked = checkChoice(quiet ? { ...args, motif: freeMotif(before) } : args, before);
       const remark = cleanRemark(args.remark);
       const problems = [...checked.problems];
-      const worn = before.flatMap((b) => b.word.split(" ")).filter((w) => w.length > 3);
+      const worn = before.flatMap((b) => b.word.split(" ")).filter((w) => w.length > 2);
       const again = checked.choice.word.split(" ").find((w) => worn.includes(w));
       if (again && !before.some((b) => b.word === checked.choice.word)) problems.push(`${again} is already on this sweater, shout something else`);
       if (OLD_WORDS.includes(checked.choice.word)) problems.push(`${checked.choice.word} went on another sweater, find a new word`);
@@ -238,42 +238,4 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
 
 function freeMotif(before) {
   return [...MOTIFS.keys()].find((m) => !before.some((b) => b.motif === m));
-}
-
-const HABITS = {
-  late: ["GO TO BED", "owl", ["midnight", "butter", "antacid"]],
-  quiet: ["NOT A PEEP", "sheep", ["bluerinse", "midnight", "butter"]],
-  fix: ["MEND! MEND!", "mitten", ["butter", "cranberry", "spruce"]],
-  feature: ["NEW! NEW!", "gift", ["spruce", "eggnog", "cranberry"]],
-  docs: ["DEAR DIARY", "book", ["handmedown", "oldflame", "mothball"]],
-  test: ["COUNT TWICE", "rose", ["mothball", "bingo", "heater"]],
-  chore: ["CHORES", "broom", ["sofa", "toast", "mothball"]],
-  other: ["ODDS & ENDS", "stocking", ["dentist", "mothball", "cranberry"]],
-};
-
-const SPARE_WORDS = ["AGAIN?", "MORE!", "STILL AT IT", "KEEP WARM", "EAT SOUP", "SIT UP", "WELL WELL"];
-const SPARE_WOOL = [["heater", "midnight", "butter"], ["gelatin", "bingo", "mothball"], ["antacid", "oldflame", "spruce"], ["eggnog", "gravy", "cranberry"], ["basement", "butter", "lipstick"]];
-
-export function inHerSleep({ commits, bands }) {
-  const before = bands.map((b) => ({ word: b.word, motif: b.motif, ground: b.ground }));
-  const late = commits.filter((c) => c.minute < LATE_UNTIL);
-  const counts = commits.reduce((all, c) => ({ ...all, [c.kind]: (all[c.kind] ?? 0) + 1 }), {});
-  const most = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const habit = HABITS[!commits.length ? "quiet" : late.length ? "late" : most];
-  const words = [habit[0], ...SPARE_WORDS];
-  const motifs = [habit[1], ...MOTIFS.keys()];
-  const wools = [habit[2], ...SPARE_WOOL];
-  for (const [ground, ink, spark] of wools)
-    for (const word of words)
-      for (const motif of motifs) {
-        const checked = checkChoice({ word, motif, ground, ink, spark }, before);
-        if (checked.ok) return { choice: checked.choice, remark: sleepRemark(commits, late), by: "sleep" };
-      }
-  throw new Error("no yarn left");
-}
-
-function sleepRemark(commits, late) {
-  if (!commits.length) return "Not one commit. I knitted this one in my sleep, and so did you.";
-  if (late.length) return `I knitted this in my sleep. At ${clock(late[0].minute)} you should have been in yours.`;
-  return `${commits.length} commit${commits.length > 1 ? "s" : ""}, the last at ${clock(commits.at(-1).minute)}. I knitted this one in my sleep.`;
 }

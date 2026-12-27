@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REMARK, inHerSleep, onHerMind, recall, think, tonight } from "../src/agent/nana.js";
+import { REMARK, onHerMind, recall, think, tonight } from "../src/agent/nana.js";
+import { inHerSleep } from "../src/engine/habits.js";
 import { checkChoice, knit } from "../src/engine/chart.js";
 import { readBack } from "../src/engine/readback.js";
 import { week } from "./helpers.js";
@@ -124,6 +125,7 @@ test("she can knit a whole week in her sleep, and it is still a proper sweater",
       days.push({ ...day, ...made });
     }
     assert.equal(knit(days).rows.length, 180);
+    assert.ok(new Set(days.map((d) => d.remark)).size >= Math.min(3, days.length));
   }
 });
 

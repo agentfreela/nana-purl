@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, clock, localTime, lookAt, openIssue, readDay, startOfDay, tidy } from "../src/agent/github.js";
+import { lookAt, openIssue } from "../src/agent/github.js";
+import { readDay, readDays, tidy } from "../src/engine/day.js";
+import { addDays, clock, localTime, startOfDay } from "../src/engine/when.js";
 import { kindOf } from "../src/engine/yarn.js";
 
 const NY = "America/New_York";
@@ -37,6 +39,15 @@ test("the day is asked for with its own edges and read to the last page", async 
   assert.equal("date" in day[0], false);
   assert.equal(line.asked[0].path, "/repos/a/b/commits?since=2026-12-27T05:00:00.000Z&until=2026-12-28T04:59:59.000Z&per_page=100&page=1");
   assert.equal(line.asked.length, 2);
+});
+
+test("a whole week is one question, and every commit lands on its own day", async () => {
+  const line = lineOf({ status: 200, body: [commit("ccccccc", "2026-12-27T04:59:00Z", "Late on the last"), commit("bbbbbbb", "2026-12-26T05:00:00Z", "First thing on the last"), commit("aaaaaaa", "2026-12-20T15:00:00Z", "On the first")] });
+  const week = await readDays(line, { repo: "a/b", from: "2026-12-20", count: 7, tz: NY });
+  assert.deepEqual(week.map((d) => d.commits.length), [1, 0, 0, 0, 0, 0, 2]);
+  assert.deepEqual(week.at(-1).commits.map((c) => c.minute), [0, 1439]);
+  assert.equal(line.asked.length, 1);
+  assert.match(line.asked[0].path, /since=2026-12-20T05:00:00.000Z&until=2026-12-27T04:59:59.000Z/);
 });
 
 test("an empty repository is a quiet day and a broken line is not", async () => {

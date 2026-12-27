@@ -1,8 +1,11 @@
 import { WEEK, knit } from "../engine/chart.js";
 import { readBack } from "../engine/readback.js";
-import { addDays, localTime, lookAt, openIssue, readDay } from "./github.js";
+import { readDay } from "../engine/day.js";
+import { inHerSleep } from "../engine/habits.js";
+import { addDays, localTime } from "../engine/when.js";
+import { lookAt, openIssue } from "./github.js";
 import { Basket, judge } from "./permission.js";
-import { inHerSleep, think } from "./nana.js";
+import { think } from "./nana.js";
 
 const minutes = (text) => text.split(":").reduce((h, m) => Number(h) * 60 + Number(m));
 

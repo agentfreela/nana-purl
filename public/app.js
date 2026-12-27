@@ -448,7 +448,7 @@ const doing = {
     band.play("press");
     if (!film) window.open(`/pattern/${slug}.pdf`, "_blank", "noopener");
     const s = sweater();
-    await say("Twelve pages or so", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
+    await say("Here, take the pattern", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
   },
   async purse() {
     const mine = interrupt();
