@@ -36,10 +36,10 @@ export function hasYarn(id) {
 export const KINDS = {
   feature: { yarn: "gelatin", says: "something new" },
   fix: { yarn: "cranberry", says: "a mend" },
-  docs: { yarn: "handmedown", says: "a letter" },
+  docs: { yarn: "mothball", says: "a letter" },
   test: { yarn: "butter", says: "a double check" },
-  chore: { yarn: "lint", says: "a chore" },
-  other: { yarn: "antacid", says: "a bit of everything" },
+  chore: { yarn: "antacid", says: "a chore" },
+  other: { yarn: "heater", says: "a bit of everything" },
 };
 
 const RULES = [
