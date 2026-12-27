@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nana Purl</title>
+<meta name="description" content="A grandmother who lives on a Fly.io Sprite. Every night she wakes up, reads your commits and knits them into a terrible Christmas sweater.">
+<meta name="theme-color" content="#5A1F3D">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+<h1 class="quiet">Nana Purl</h1>
+<p class="quiet">Nana Purl lives on a Fly.io Sprite. Every night she wakes up, reads the day's commits through a connector and knits them into a Christmas sweater. The sweater is her memory.</p>
+<canvas id="room" role="img" aria-label="A living room where every pixel is a knitted stitch: a Christmas sweater on the wall, Nana Purl knitting in a green armchair, and a cat in a Santa hat sitting on the wool."></canvas>
+<p id="said" class="quiet" aria-live="polite"></p>
+<div id="actions"></div>
+<input id="secret" type="password" autocomplete="off" aria-label="The magic word" maxlength="60" hidden>
+<nav id="buttons" aria-label="Things Nana can do"></nav>
+<section class="quiet" aria-label="Days on this sweater"><ol id="days"></ol></section>
+<noscript>Nana needs JavaScript to see the stitches.</noscript>
+</main>
+</body>
+</html>

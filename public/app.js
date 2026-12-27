@@ -1,0 +1,697 @@
+import { HEM, TALL, WIDE, knit } from "/engine/chart.js";
+import { KINDS, yarn } from "/engine/yarn.js";
+import { ASPECT, createFabric, createRoom } from "./fabric.js";
+import { BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
+import { TUNE_LONG, createBand, record } from "./sound.js";
+import { Quilt } from "./quilt.js";
+
+const $ = (id) => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const film = query.has("film");
+const calm = !film && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canvas = $("room");
+const fabric = createFabric(canvas);
+
+const heard = [];
+const band = createBand(film ? (name, options) => heard.push({ at: clock.now / 1000, name, options }) : null);
+
+const clock = { now: 0, timers: [] };
+const beat = (ms) => new Promise((done) => clock.timers.push({ at: clock.now + (calm ? Math.min(ms, 400) : ms), done }));
+const settle = () => new Promise((done) => setTimeout(done, 0));
+
+let p, base, room, quilt, house, slug;
+let dirty = true;
+let turn = 0;
+let quietSince = 0;
+const act = { lamp: 0, want: 0, eyes: "shut", mouth: "shut", brow: 0, needle: 0, tail: 0, wink: false, ringing: false, beat: 0, zzz: 1, asleep: true, hover: null, pressed: null, talk: null, busy: false, lens: null, free: null, minute: 720, party: 0, rows: HEM, part: null, lift: 0, tied: null, tag: "" };
+const blank = { slug: "", days: [], chart: knit([]) };
+
+const paintLater = () => (dirty = true);
+const set = (changes) => {
+  for (const key in changes) if (act[key] !== changes[key]) dirty = true;
+  Object.assign(act, changes);
+};
+
+const api = async (path, body) => {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return res.json();
+};
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const plural = (n, word, many = `${word}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? word : many}`;
+const small = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const spell = (n) => small[n] ?? String(n);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+const oclock = (minute) => `${Math.floor(minute / 60) % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${minute < 720 ? "am" : "pm"}`;
+const dayName = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+const dayWords = (date) => `${dayName(date)} ${Number(date.slice(8))}`;
+const howLong = (ms) => {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return `${Math.max(1, Math.round(ms / 1000))} seconds`;
+  if (minutes < 90) return plural(minutes, "minute");
+  if (minutes < 2880) return `${plural(Math.floor(minutes / 60), "hour")}${minutes % 60 ? ` and ${plural(minutes % 60, "minute")}` : ""}`;
+  return `${Math.round(minutes / 1440)} days`;
+};
+const minuteIn = (zone, at = Date.now()) => {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }).format(at).split(":");
+  return Number(h) * 60 + Number(m);
+};
+
+const QUIPS = {
+  feature: "Something new, so it got the lime.",
+  fix: "A mend. Cranberry, like everything you ever spilled.",
+  docs: "You wrote something down. White, so people can read it.",
+  test: "You checked twice. Butter yellow, because I approve.",
+  chore: "A chore. Pink, like the tablets I take after chores.",
+  other: "I am not sure what that was. Orange.",
+};
+
+const sweater = () => house?.sweaters.find((s) => s.slug === slug) ?? blank;
+const wool = () => {
+  const choice = sweater().days.at(-1)?.choice;
+  const ground = yarn(choice?.ground ?? "cranberry");
+  return { ground, ink: yarn(choice?.ink ?? "mothball"), light: ["mothball", "eggnog", "butter", "antacid", "bluerinse", "gelatin", "handmedown", "lint"].includes(choice?.ground) };
+};
+
+const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const ahead = (s) => (s.slug && !s.chart.finished ? Array.from({ length: 7 - s.days.length }, (_, i) => dayName(addDays(s.castOn, s.days.length + i)).toUpperCase()) : []);
+
+function fit() {
+  const tall = window.innerHeight;
+  let wide = 0;
+  for (let k = 0; k < 3 && wide !== document.documentElement.clientWidth; k++) {
+    wide = document.documentElement.clientWidth;
+    p = plan(wide, tall);
+    canvas.style.width = `${wide}px`;
+    canvas.style.height = `${p.tall}px`;
+  }
+  const scale = Math.min(Math.max(2, window.devicePixelRatio || 1), Math.sqrt(5.6e6 / (wide * p.tall)));
+  room = createRoom(p.cols, p.rows);
+  base = furnish(p, room);
+  quilt = new Quilt(p.cols, p.rows);
+  fabric.resize({ wide: p.cols, tall: p.rows, px: Math.round(wide * scale), py: Math.round(p.tall * scale) });
+  act.scale = scale;
+  placeButtons();
+  dirty = true;
+}
+
+let fineKey = "";
+function paint() {
+  const s = sweater();
+  const look = { ...act, wool: wool() };
+  const key = JSON.stringify([act.talk, act.hover, act.pressed, act.tied, act.tag, act.rows, act.lift, s.slug, p.cols, p.rows]);
+  if (key !== fineKey) {
+    fineKey = key;
+    quilt.version++;
+    quilt.fine.fill(0);
+  }
+  quilt.copy(base);
+  hang(quilt, p, { chart: s.chart, rows: act.rows, part: act.part, lift: act.lift, lifeline: act.tied, tag: act.tag, ahead: ahead(s) });
+  if (act.asleep) snore(quilt, p, act.zzz);
+  seat(quilt, p, look);
+  curl(quilt, p, look);
+  wind(quilt, p, look);
+  sewButtons(quilt, p, act.hover, act.pressed);
+  if (act.talk) speak(quilt, p, { ...act.talk, hover: act.hover });
+  quilt.finish();
+}
+
+function bulbs() {
+  const t = clock.now / 1000;
+  const out = new Float32Array(8);
+  for (let i = 0; i < 5; i++) {
+    const wave = calm ? 1 : act.party ? Math.max(0, 1 - ((((t - act.party) / 0.29 - i) % 5) + 5) % 5 / 1.6) : 0.5 + 0.5 * Math.sin(t * 1.9 - i * 1.2566);
+    out[i] = act.asleep ? 0.55 + 0.45 * wave : 0.35 + 0.65 * wave;
+  }
+  out[5] = calm ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 3.1));
+  return out;
+}
+
+function draw() {
+  if (dirty) {
+    paint();
+    dirty = false;
+  }
+  const on = act.lamp;
+  const light = bulbs();
+  const levels = [...light].slice(0, 6).map((v, i) => v * (i < 5 ? 1.25 - 0.6 * on : 0.6));
+  levels.push(on);
+  const mix = (a, b) => a + (b - a) * on;
+  const cam = act.camera ?? { x: 0, y: 0, zoom: 1 };
+  const col = (canvas.width / p.cols) * (p.cols / (p.wide / p.col)) * cam.zoom;
+  const lens = act.lens && !act.camera ? [(act.lens.x * canvas.width) / p.wide, (act.lens.y * canvas.height) / p.tall, 25 * col * (p.tower ? 0.8 : 1), 3.6] : null;
+  fabric.draw(quilt, { view: [cam.x, cam.y, col], room: room.mix([mix(0.47, 0.82), mix(0.44, 0.79), mix(0.64, 0.8)], levels), bulbs: light, lens });
+}
+
+let last = 0;
+function move(to) {
+  const from = clock.now;
+  clock.now = to;
+  const step = to - from;
+  if (Math.abs(act.lamp - act.want) > 0.004) act.lamp += (act.want - act.lamp) * (1 - Math.exp(-step / 260));
+  else act.lamp = act.want;
+  if (calm) return;
+  const flick = Math.floor(to / 110);
+  if (flick !== last) {
+    last = flick;
+    if (act.talk && act.talk.shown < act.talk.letters) set({ mouth: ["open", "oh", "shut", "open", "shut", "oh", "open"][flick % 7] });
+    else if (act.mouth !== "shut") set({ mouth: "shut" });
+    if (!act.asleep) {
+      const blink = flick % 37;
+      if (act.eyes === "open" && blink === 0) set({ eyes: "shut", blinking: true });
+      else if (act.blinking) set({ eyes: "open", blinking: false });
+    }
+    const cat = flick % 53;
+    set({ wink: cat === 0 || cat === 1, tail: Math.round(Math.sin(to / 900) * 3 * (Math.sin(to / 5200) > -0.3 ? 1 : 0.2)) });
+    if (act.asleep) set({ zzz: 1 + (Math.floor(flick / 7) % 3) });
+    if (act.ringing) set({ beat: flick });
+  }
+}
+
+async function advance(to) {
+  for (;;) {
+    clock.timers.sort((a, b) => a.at - b.at);
+    const next = clock.timers[0];
+    if (!next || next.at > to) break;
+    clock.timers.shift();
+    if (next.at > clock.now) move(next.at);
+    next.done();
+    await settle();
+  }
+  move(to);
+}
+
+let began = null;
+let sleeping = false;
+let lastDraw = 0;
+async function loop(t) {
+  requestAnimationFrame(loop);
+  began ??= t - clock.now;
+  if (sleeping || t - lastDraw < 30) return;
+  lastDraw = t;
+  sleeping = true;
+  const to = Math.min(t - began, clock.now + 250);
+  began = t - to;
+  await advance(to);
+  if (!calm || dirty || act.lamp !== act.want) draw();
+  sleeping = false;
+}
+
+async function say(head, text, { actions, hold = 0, secret, mine = turn, slow = 1 } = {}) {
+  const talk = { head, text, actions, secret, shown: 0 };
+  $("said").textContent = `${head ? `${head}. ` : ""}${text}`;
+  const m = measure(p, talk);
+  talk.letters = [...m.head, ...m.lines].reduce((n, l) => n + l.length, 0);
+  if (act.asleep) wakeUp();
+  set({ talk });
+  placeActions();
+  quietSince = clock.now;
+  if (calm) talk.shown = Infinity;
+  while (talk.shown < talk.letters) {
+    await beat(33 * slow);
+    if (act.talk !== talk || mine !== turn) return false;
+    talk.shown += 1;
+    paintLater();
+  }
+  talk.shown = Infinity;
+  paintLater();
+  if (hold) await beat(hold);
+  quietSince = clock.now;
+  return mine === turn;
+}
+
+const wakeUp = () => set({ asleep: false, eyes: "open", want: 1 });
+const nodOff = () => {
+  set({ asleep: true, eyes: "shut", mouth: "shut", want: 0.12, talk: null, ringing: false, brow: 0 });
+  placeActions();
+};
+
+function interrupt() {
+  turn++;
+  set({ part: null, ringing: false, free: null, lift: 0, busy: false, brow: 0, eyes: "open", party: 0 });
+  const s = sweater();
+  set({ rows: s.chart.rows.length, ...lifelineOf(s) });
+  return turn;
+}
+
+const lifelineOf = (s) => {
+  const top = s.chart.bands.at(-1);
+  const day = s.days.at(-1);
+  return s.chart.finished || !top ? { tied: null, tag: "" } : { tied: top.from, tag: day.lifeline ?? "" };
+};
+
+async function knitRows(from, to, mine) {
+  const rate = to - from > 24 ? 190 : 240;
+  for (let r = from; r < to; r++) {
+    for (let k = 1; k <= 6; k++) {
+      set({ rows: r, part: { cols: Math.round((WIDE * k) / 6) - (k === 6 ? 1 : 0), left: r % 2 === 0, beat: r * 6 + k }, needle: r * 3 + (k >> 1) });
+      set({ free: workingYarn(p, act.rows, act.part), eyes: act.blinking ? act.eyes : "down" });
+      if (k % 2) band.play("clack", { n: r * 3 + k });
+      await beat(rate / 6);
+      if (mine !== turn) return false;
+    }
+  }
+  set({ rows: to, part: null, free: null, eyes: "open" });
+  return true;
+}
+
+async function unravel(from, to, mine) {
+  const right = p.sweater.x + WIDE;
+  for (let r = from; r > to; r--) {
+    const y = p.sweater.hem - r;
+    set({ rows: r - 1, brow: 2, eyes: "open", free: crimped([r % 2 ? right - 1 : p.sweater.x + 4, y], [p.cat.x + 3, p.cat.y + 58], r * 1.7, 2.6) });
+    band.play("rip", { n: r });
+    await beat(62);
+    if (mine !== turn) return false;
+  }
+  set({ free: null, rows: to });
+  return true;
+}
+
+function lineFor(event, day) {
+  const n = day.commits.length;
+  switch (event.kind) {
+    case "read":
+      if (!event.count) return "I rang GitHub on the connector. Not one commit today. Not one.";
+      return `I rang GitHub on the connector. ${capital(spell(event.count))} ${event.count === 1 ? "commit" : "commits"} today${n > 1 ? `, the first at ${oclock(event.first)} and the last at ${oclock(event.last)}` : `, at ${oclock(event.first)}`}.`;
+    case "lifeline":
+      return event.id ? `First a lifeline through the stitches. That is checkpoint ${event.id}. If I ruin this, we all go back to here.` : null;
+    case "look":
+      return `Let me hold ${event.id} up to the light. ${plural(event.added, "line")} in, ${event.removed} out.`;
+    case "tangle":
+      return "No, no. Nobody could knit that. Again.";
+    case "dozed":
+      return "I dozed off for a minute there. My hands kept going.";
+    case "note":
+      return `It was late, so I left a note on your repository. "${event.title}"`;
+    case "ask":
+      return event.action === "rip_back" ? `May I pull out ${dayName(event.date)}? You have to say yes first.` : `I wrote you a note, "${event.title}". It only goes up when you say yes.`;
+    default:
+      return null;
+  }
+}
+
+async function replay(index = sweater().days.length - 1) {
+  const s = sweater();
+  const day = s.days[index];
+  if (!day) return say("Patience", "I have not knitted a single day yet. I start tonight, at a quarter to midnight.");
+  const mine = interrupt();
+  const top = s.chart.bands[index];
+  const partial = { ...s, days: s.days.slice(0, index), chart: knit(s.days.slice(0, index)) };
+  const before = index ? { tied: partial.chart.bands.at(-1).from, tag: s.days[index - 1].lifeline ?? "" } : { tied: null, tag: "" };
+  set({ busy: true, rows: top.from, ...before, talk: null, asleep: true, eyes: "shut", want: 0.05, minute: 1425 });
+  placeActions();
+  const title = `${dayWords(day.date)}, 11:45 pm`;
+  await beat(900);
+  if (mine !== turn) return;
+  set({ ringing: true });
+  band.play("alarm");
+  await beat(1100);
+  if (mine !== turn) return;
+  set({ ringing: false });
+  wakeUp();
+  if (!(await say(title, "There goes my alarm. It wakes the whole computer up, not just me.", { hold: 900, mine }))) return;
+  let looks = 0;
+  for (const event of day.log ?? []) {
+    if (event.kind === "look" && looks++) continue;
+    if (event.kind === "pick") {
+      set({ brow: 1 });
+      if (!(await say(title, day.remark, { hold: 900, mine }))) return;
+      set({ brow: 0 });
+      continue;
+    }
+    if (event.kind === "knit") {
+      if (!(await knitRows(top.from, top.from + top.rows, mine))) return;
+      continue;
+    }
+    if (event.kind === "lifeline") set({ tied: top.from, tag: event.id ?? "" });
+    if (event.kind === "look") set({ eyes: "down" });
+    const line = lineFor(event, day);
+    if (line && !(await say(title, line, { hold: 700, mine }))) return;
+  }
+  set({ rows: s.chart.rows.length });
+  if (s.chart.finished) band.play("tada");
+  const stitches = (top.rows * WIDE).toLocaleString("en-US");
+  await say(title, `${plural(top.rows, "row")}, ${stitches} stitches. Now the computer goes back to sleep, and so should you.`, { mine, hold: 400 });
+  if (mine === turn) set({ busy: false, minute: minuteIn(house.zone) });
+}
+
+function storyOf(r, c) {
+  const s = sweater();
+  if (r < HEM) return [`Cast on, ${WIDE} stitches`, s.gift ? "That is the hem. A week of somebody else's work starts here." : "That is the hem. Every week starts with a hem, two by two, tight enough to stay up."];
+  const at = s.chart.bands.findIndex((b) => r >= b.from && r < b.from + b.rows);
+  if (at < 0) return ["Bound off", `The week was over, so I closed the neck and put the sleeves on. Print the pattern and make one yourself.`];
+  const b = s.chart.bands[at];
+  const day = s.days[at];
+  const mark = b.marks.filter((m) => r >= m.row - 1 && r <= m.row + m.rows && c >= m.col - 1 && c <= m.col + m.cols).sort((x, y) => Math.abs(x.col + x.cols / 2 - c) + Math.abs(x.row + x.rows / 2 - r) - Math.abs(y.col + y.cols / 2 - c) - Math.abs(y.row + y.rows / 2 - r))[0];
+  if (!mark) return [dayWords(day.date), day.remark, at];
+  const commit = day.commits[mark.commit];
+  const late = commit.minute < 300 ? " That one has a bell on it. You know why." : ` ${QUIPS[commit.kind]}`;
+  return [`${dayWords(day.date)}, ${oclock(commit.minute)}`, `"${commit.subject}"${late}`, at, commit];
+}
+
+async function tellStitch(r, c) {
+  interrupt();
+  band.play("press");
+  if (act.tied === r && !sweater().chart.finished) {
+    return say("My lifeline", `That green thread is checkpoint ${act.tag || "zero"}. One tug and the whole computer goes back to how it was that night.`);
+  }
+  const [head, text, , commit] = storyOf(r, c);
+  const link = commit ? [{ id: `open:https://github.com/${sweater().repo}/commit/${commit.id}`, label: "SEE IT ON GITHUB", ground: "midnight" }] : undefined;
+  await say(head, text, { actions: link });
+}
+
+const doing = {
+  async wake() {
+    const mine = interrupt();
+    band.play("alarm");
+    set({ ringing: true, busy: true });
+    wakeUp();
+    const seen = api("/api/peek", {}).catch(() => null);
+    if (!(await say("I am up, I am up", "Let me ring GitHub and see what you did today.", { mine, hold: 200 }))) return;
+    set({ ringing: false });
+    const today = await seen;
+    if (mine !== turn) return;
+    if (!today || today.problem) return say("No dial tone", "The line is busy. Give it a minute, dear.", { mine });
+    const bed = oclock(1425);
+    const text = today.count ? `${capital(plural(today.count, "commit"))} so far, the last one at ${oclock(today.last.minute)}: "${today.last.subject}". I knit it in at ${bed}.` : `Nothing yet, and it is ${oclock(today.minute)}. I knit at ${bed} either way.`;
+    if (!(await say(`${dayWords(today.date)}, so far`, text, { mine, actions: [{ id: "replay", label: "SHOW ME LAST NIGHT", ground: "spruce" }] }))) return;
+    set({ busy: false });
+  },
+  replay: () => replay(),
+  async rip() {
+    interrupt();
+    const day = sweater().days.at(-1);
+    if (!day) return say("Nothing to rip", "The needles only hold the hem. Come back tomorrow.");
+    await say("Rip it back?", `Knitters call it frogging. Rip it, rip it. I can show you with ${dayName(day.date)}. To really do it I need the magic word.`, { actions: [{ id: "show", label: "JUST SHOW ME", ground: "spruce" }, { id: "word", label: "I KNOW IT", ground: "cranberry" }] });
+  },
+  async show() {
+    const mine = interrupt();
+    const s = sweater();
+    const top = s.chart.bands.at(-1);
+    set({ busy: true, talk: null });
+    placeActions();
+    if (s.chart.finished) set({ rows: top.from + top.rows });
+    if (!(await unravel(top.from + top.rows, top.from, mine))) return;
+    if (!(await say("Gone", "And back to the lifeline. For you I only pretend. Watch, there it is again.", { mine, hold: 700 }))) return;
+    if (!(await knitRows(top.from, top.from + top.rows, mine))) return;
+    set({ rows: s.chart.rows.length, busy: false });
+  },
+  async word() {
+    interrupt();
+    askWord((word) => ripForReal(word));
+  },
+  async print() {
+    interrupt();
+    band.play("press");
+    if (!film) window.open(`/pattern/${slug}.pdf`, "_blank", "noopener");
+    const s = sweater();
+    await say("Twelve pages or so", `Every row, every stitch, and how much wool to buy. ${s.chart.finished ? "It fits a grown-up, and it itches." : "It ends where I ended, so come back when the week is over."}`);
+  },
+  async purse() {
+    const mine = interrupt();
+    set({ busy: true });
+    const seen = api("/api/purse").catch(() => null);
+    if (!(await say("My purse?", "Go on then. I turn it out on the table.", { mine, hold: 300 }))) return;
+    const bag = await seen;
+    if (mine !== turn) return;
+    set({ busy: false });
+    if (!bag || bag.problem) return say("My purse", "The clasp is stuck. Try again in a minute.", { mine });
+    const clean = bag.found.length ? `${plural(bag.found.length, "thing")} in here that should not be: ${bag.found.join(", ")}.` : `${plural(bag.files, "file")}, ${plural(bag.variables, "pocket")}, not one key and not one password.`;
+    await say("Turned out just now", `${clean} GitHub still picks up when I ring, because the connector holds the key. I never saw it.`, { mine, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
+    doing.bag = bag;
+  },
+  async phones() {
+    interrupt();
+    const bag = doing.bag;
+    const lines = bag.phones.map((c) => `${c.host} ${plural(c.paths.length, "path")}`).join(" and ");
+    await say("Two numbers, no more", `${lines}. I asked GitHub who you are and it said ${bag.refused}. The street door is ${bag.outside === "shut" ? "locked" : "open, somebody should look at that"}.`);
+  },
+  async tune() {
+    if (act.party) {
+      interrupt();
+      band.stop();
+      return say("", "Thank you. My ears.");
+    }
+    const mine = interrupt();
+    band.enable();
+    band.play("tune");
+    wakeUp();
+    set({ party: clock.now / 1000 });
+    say("Everybody now", "I only know the one song, but I know it all the way through.", { mine });
+    await beat(TUNE_LONG * 1000);
+    if (mine === turn) set({ party: 0 });
+  },
+  async swap() {
+    if (!house || house.sweaters.length < 2) return;
+    const mine = interrupt();
+    band.play("press");
+    set({ talk: null, busy: true });
+    placeActions();
+    for (let k = 1; k <= 7; k++) {
+      set({ lift: Math.round(230 * (k / 7) ** 2) });
+      await beat(38);
+      if (mine !== turn) return;
+    }
+    const next = house.sweaters[(house.sweaters.findIndex((s) => s.slug === slug) + 1) % house.sweaters.length];
+    choose(next.slug);
+    for (let k = 7; k >= 0; k--) {
+      set({ lift: Math.round(230 * (k / 7) ** 2) });
+      await beat(38);
+      if (mine !== turn) return;
+    }
+    set({ busy: false });
+    const dates = next.days.length ? `${dayName(next.days[0].date)} to ${dayName(next.days.at(-1).date)}` : "";
+    if (next.gift) return say("A present for you lot", `This is the real week of ${next.repo}, ${dates}. I read every commit and knitted it. It itches.`, { mine });
+    return say("My own dear one", "This one is my memory. I write nothing else down, so be careful with it.", { mine });
+  },
+  async yes() {
+    const item = house.waiting[0];
+    if (item) askWord((word) => answer(item, true, word));
+  },
+  async no() {
+    const item = house.waiting[0];
+    if (item) askWord((word) => answer(item, false, word));
+  },
+};
+
+function choose(next) {
+  slug = next;
+  const s = sweater();
+  set({ rows: s.chart.rows.length, part: null, free: null, ...lifelineOf(s) });
+  dirty = true;
+  $("days").replaceChildren(...s.days.map((day, i) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.textContent = `${dayWords(day.date)}, ${plural(day.commits.length, "commit")}: ${day.choice.word}`;
+    button.onclick = () => tellStitch(s.chart.bands[i].from + 9, 2);
+    li.append(button);
+    return li;
+  }));
+}
+
+let onWord = null;
+function askWord(then) {
+  onWord = then;
+  say("The magic word", "Only my grandchild knows it. Type it and press Enter.", { secret: 0 });
+  const input = $("secret");
+  input.value = "";
+  input.hidden = false;
+  placeActions();
+  input.focus();
+}
+
+async function ripForReal(word) {
+  const mine = turn;
+  const s = sweater();
+  const top = s.chart.bands.at(-1);
+  const done = await api("/api/rip", { slug, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  if (mine !== turn) return;
+  if (!done.ok) return say("No", capital(done.problem), { mine });
+  set({ busy: true });
+  await unravel(top.from + top.rows, top.from, mine);
+  const back = done.item?.result?.lifeline;
+  say(back ? `Back to ${back}` : "Pulled out", back ? "I tugged the lifeline. The whole computer is going back to that night, so hold on a second." : "By hand, stitch by stitch. I knit that day again tonight.", { mine });
+  await pause(2500);
+  await refresh(12);
+  set({ busy: false });
+}
+
+async function answer(item, yes, word) {
+  const mine = turn;
+  const done = await api("/api/answer", { id: item.id, yes, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  if (mine !== turn) return;
+  if (!done.ok) return say("No", capital(done.problem), { mine });
+  await refresh(3);
+  await say(yes ? "Done" : "Fine", yes ? "It is up, in my own words." : "Then I never wrote it.", { mine });
+}
+
+async function refresh(tries = 1) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      take(await api("/api/sweaters"));
+      return true;
+    } catch {
+      await pause(1500);
+    }
+  }
+  return false;
+}
+
+function take(next) {
+  house = next;
+  for (const s of house.sweaters) s.chart = knit(s.days);
+  choose(house.sweaters.some((s) => s.slug === slug) ? slug : (query.get("sweater") ?? house.show ?? house.sweaters[0].slug));
+  set({ minute: minuteIn(house.zone) });
+}
+
+function placeButtons() {
+  const holder = $("buttons");
+  const px = (n) => `${(n * p.col).toFixed(1)}px`;
+  const py = (n) => `${((n * p.col) / ASPECT).toFixed(1)}px`;
+  if (!holder.children.length)
+    for (const b of BUTTONS) {
+      const el = document.createElement("button");
+      el.id = b.id;
+      el.textContent = b.lines.join(" ");
+      el.onclick = () => press(b.id);
+      el.onpointerenter = el.onfocus = () => set({ hover: b.id });
+      el.onpointerleave = el.onblur = () => set({ hover: null });
+      holder.append(el);
+    }
+  p.buttons.forEach((b, i) => Object.assign(holder.children[i].style, { left: px(b.x), top: py(b.y), width: px(b.wide), height: py(b.tall) }));
+}
+
+function placeActions() {
+  const holder = $("actions");
+  holder.replaceChildren();
+  const input = $("secret");
+  if (act.talk?.secret === undefined) input.hidden = true;
+  if (!act.talk) return;
+  const m = speak(new Quilt(p.cols, p.rows), p, act.talk);
+  for (const spot of m.spots) {
+    const el = spot.id === "secret" ? input : document.createElement("button");
+    Object.assign(el.style, { left: `${spot.x * p.col}px`, top: `${(spot.y * p.col) / ASPECT}px`, width: `${spot.wide * p.col}px`, height: `${(spot.tall * p.col) / ASPECT}px` });
+    if (el === input) continue;
+    el.textContent = spot.label;
+    el.onclick = () => press(spot.id);
+    el.onpointerenter = el.onfocus = () => set({ hover: spot.id });
+    el.onpointerleave = el.onblur = () => set({ hover: null });
+    holder.append(el);
+  }
+}
+
+async function press(id) {
+  band.play("press");
+  set({ pressed: id, lens: null });
+  beat(140).then(() => set({ pressed: null }));
+  if (id.startsWith("open:")) return void window.open(id.slice(5), "_blank", "noopener");
+  if (!house) return;
+  await doing[id]();
+}
+
+const spotAt = (event) => {
+  const box = canvas.getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const y = event.clientY - box.top;
+  return { x, y, col: x / p.col, row: (y * ASPECT) / p.col };
+};
+const stitchAt = ({ col, row }) => {
+  const c = Math.floor(col) - p.sweater.x;
+  const r = p.sweater.hem - 1 - Math.floor(row);
+  return c >= 0 && c < WIDE && r >= 0 && r < act.rows && !act.lift ? [r, c] : null;
+};
+const inside = ({ col, row }, x, y, wide, tall) => col >= x && col < x + wide && row >= y && row < y + tall;
+
+canvas.addEventListener("pointermove", (event) => {
+  const at = spotAt(event);
+  const on = stitchAt(at) && !act.busy && event.pointerType !== "touch";
+  act.lens = on ? { x: at.x, y: at.y } : null;
+  canvas.style.cursor = on ? "none" : inside(at, p.cat.x, p.cat.y, 48, 76) || inside(at, p.nana.x + 20, p.nana.y, 62, 178) ? "pointer" : "default";
+});
+canvas.addEventListener("pointerleave", () => (act.lens = null));
+canvas.addEventListener("click", (event) => {
+  if (!house) return;
+  const at = spotAt(event);
+  const stitch = stitchAt(at);
+  if (stitch && !act.busy) {
+    if (event.pointerType === "touch") {
+      act.lens = { x: at.x, y: at.y };
+      const mine = turn + 1;
+      beat(2600).then(() => mine === turn && (act.lens = null));
+    }
+    return void tellStitch(...stitch);
+  }
+  if (inside(at, p.cat.x, p.cat.y, 48, 76)) {
+    interrupt();
+    band.play("purr");
+    return void say("Don't mind him", "That is Segfault. He sits on the wool and he judges. The hat was my idea.");
+  }
+  if (inside(at, p.nana.x + 18, p.nana.y, 66, 178)) return void hello(true);
+  if (act.asleep) return void hello(true);
+  if (act.busy) {
+    interrupt();
+    set({ talk: null });
+    placeActions();
+  }
+});
+
+$("secret").addEventListener("input", (event) => {
+  if (act.talk?.secret === undefined) return;
+  act.talk.secret = event.target.value.length;
+  paintLater();
+});
+$("secret").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !onWord) return;
+  const word = event.target.value;
+  event.target.value = "";
+  event.target.hidden = true;
+  const then = onWord;
+  onWord = null;
+  then(word);
+});
+
+async function hello(again = false) {
+  const mine = interrupt();
+  wakeUp();
+  const slept = house.naps?.last ?? 0;
+  if (house.waiting.length) {
+    const item = house.waiting[0];
+    const what = item.action === "leave_note" ? `I wrote you a note, "${item.details.title}". It says: ${item.details.body.replace(/\n+/g, " ")}` : `I would like to pull out ${dayName(item.details.date)}. ${item.why}`;
+    return say("May I?", what.slice(0, 260), { mine, actions: [{ id: "yes", label: "YES, NANA", ground: "spruce" }, { id: "no", label: "NO", ground: "cranberry" }] });
+  }
+  if (!again) {
+    const first = slept > 60_000 ? ["You woke me up", `I was asleep for ${howLong(slept)}, and so was the whole computer. It costs next to nothing that way.`] : ["Come in, come in", "Sit down. I read what you commit all day, and at night I knit it into a sweater. You will wear it."];
+    if (!(await say(...first, { mine, hold: 2600 }))) return;
+  }
+  const n = sweater().days.length;
+  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, "Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.", { mine });
+}
+
+async function begin() {
+  fit();
+  addEventListener("resize", () => {
+    fit();
+    placeActions();
+  });
+  if (!film) requestAnimationFrame(loop);
+  await refresh(6);
+  if (!house) return say("Nobody home", "The computer did not wake up. Try the door again in a minute.");
+  if (film) return;
+  await beat(700);
+  hello();
+  for (;;) {
+    await beat(5000);
+    if (!act.asleep && !act.busy && !act.party && act.talk?.secret === undefined && clock.now - quietSince > 55_000) nodOff();
+  }
+}
+
+await begin();
+
+if (film) {
+  Object.assign(window, {
+    __ready: true,
+    nana: { act, set, clock, advance, draw, press, hello, replay, say, tellStitch, interrupt, choose, beat, nodOff, wakeUp, heard, record, get plan() { return p; }, get house() { return house; }, sweater, stitchAt, setTurn: () => ++turn },
+  });
+  draw();
+}
