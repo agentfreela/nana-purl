@@ -199,7 +199,7 @@ async function loop(t) {
 
 async function say(head, text, { actions, hold = 0, secret, mine = turn, slow = 1 } = {}) {
   const talk = { head, text, actions, secret, shown: 0 };
-  $("said").textContent = `${head ? `${head}. ` : ""}${text}`;
+  $("said").textContent = `${head ? `${head}${/[?!.]$/.test(head) ? "" : "."} ` : ""}${text}`;
   const m = measure(p, talk);
   talk.letters = [...m.head, ...m.lines].reduce((n, l) => n + l.length, 0);
   if (act.asleep) wakeUp();
@@ -215,6 +215,7 @@ async function say(head, text, { actions, hold = 0, secret, mine = turn, slow = 
   }
   talk.shown = Infinity;
   paintLater();
+  placeActions();
   if (hold) await beat(hold);
   quietSince = clock.now;
   return mine === turn;

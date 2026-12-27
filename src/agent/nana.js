@@ -5,7 +5,7 @@ import { plain } from "../engine/letters.js";
 import { clock } from "./github.js";
 import { noteProblems, NOTE_BODY, NOTE_TITLE } from "./permission.js";
 
-export const MODELS = ["gemini-4-helium", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+export const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-4-helium", "gemini-3.8-flash"];
 export const PATIENCE = { rounds: 3, timeout: 45_000, rest: 30_000 };
 const BORROWED = "skip_thought_signature_validator";
 export const REMARK = 140;

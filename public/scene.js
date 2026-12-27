@@ -97,7 +97,7 @@ export function plan(wide, tall) {
     p.nana = { x: 225 + Math.round(spare * 0.6), y: p.bar.y - 178 };
     p.cat = { x: p.nana.x - 50, y: p.bar.y - 75 };
     p.flags = { x: p.nana.x - 57 + Math.round(spare * 0.06), y: 13 };
-    p.talk = { right: p.nana.x + 16, y: p.nana.y + 6, wide: 84, wider: 112, tip: [p.nana.x + 24, p.nana.y + 72], down: false };
+    p.talk = { right: p.nana.x + 16, y: p.nana.y + 6, wide: 84, wider: Math.min(112, p.nana.x - p.sweater.x - 106), tip: [p.nana.x + 24, p.nana.y + 72], down: false };
     p.sampler = { x: p.nana.x - 41, y: p.nana.y + 53 };
     const from = Math.floor((cols - 323) / 2);
     p.buttons = BUTTONS.map((b, i) => ({ ...b, x: from + i * 54, y: p.bar.y + 7, wide: 53, tall: 20, disc: true }));
