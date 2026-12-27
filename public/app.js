@@ -327,6 +327,8 @@ async function tell(event, title, mine) {
 
 const farewell = (top) => `${plural(top.rows, "row")}, ${(top.rows * WIDE).toLocaleString("en-US")} stitches. Now the computer goes back to sleep, and so should you.`;
 
+const noteOf = (note, label = "READ THE NOTE") => (note?.url ? [{ id: `open:${note.url}`, label, ground: "cranberry" }] : []);
+
 async function replay(index = sweater().days.length - 1) {
   const s = sweater();
   const day = s.days[index];
@@ -355,7 +357,7 @@ async function replay(index = sweater().days.length - 1) {
   }
   set({ rows: s.chart.rows.length });
   if (s.chart.finished) band.play("tada");
-  await say(title, farewell(top), { mine, hold: 400 });
+  await say(title, farewell(top), { mine, hold: 400, actions: noteOf(day.note) });
   if (mine === turn) set({ busy: false, minute: minuteIn(house.zone) });
 }
 
@@ -386,7 +388,7 @@ async function sitWith() {
       if (!(await knitRows(top.from, top.from + top.rows, mine))) return;
       set({ rows: sweater().chart.rows.length });
       if (event.finished) band.play("tada");
-      if (!(await say(title, farewell(top), { mine, hold: 900 }))) return;
+      if (!(await say(title, farewell(top), { mine, hold: 900, actions: noteOf(sweater().days.at(-1).note) }))) return;
     }
     if (night && !night.busy) break;
     set({ needle: act.needle + 1 });
@@ -417,9 +419,10 @@ async function tellStitch(r, c) {
   if (act.tied === r && !sweater().chart.finished) {
     return say("My lifeline", `That green thread is checkpoint ${act.tag || "zero"}. One tug and the whole computer goes back to how it was that night.`);
   }
-  const [head, text, , commit] = storyOf(r, c);
-  const link = commit ? [{ id: `open:https://github.com/${sweater().repo}/commit/${commit.id}`, label: "SEE IT ON GITHUB", ground: "midnight" }] : undefined;
-  await say(head, text, { actions: link });
+  const [head, text, at, commit] = storyOf(r, c);
+  const note = commit?.minute >= 300 ? [] : noteOf(sweater().days[at]?.note, commit && "THE NOTE");
+  const link = commit ? [{ id: `open:https://github.com/${sweater().repo}/commit/${commit.id}`, label: note.length ? "THE COMMIT" : "SEE IT ON GITHUB", ground: "midnight" }] : [];
+  await say(head, text, { actions: [...link, ...note] });
 }
 
 async function tipOut(tray, mine) {
@@ -480,7 +483,7 @@ const doing = {
   },
   async word() {
     interrupt();
-    askWord((word) => ripForReal(word));
+    askWord((word) => pullOut(api("api/rip", { slug, word })));
   },
   async print() {
     interrupt();
@@ -558,6 +561,13 @@ const doing = {
     canvas.toBlob((blob) => keep(blob, "jpg"), "image/jpeg", 0.93);
     set({ talk });
   },
+  async ask() {
+    interrupt();
+    const item = house.waiting[0];
+    if (!item) return say("Never mind", "It slipped my mind. It will come back to me.");
+    const what = item.action === "leave_note" ? `I want to pin this on your repository. "${item.details.title}" ${item.details.body.replace(/\n+/g, " ")}` : `I would like to pull out ${dayName(item.details.date)}. ${item.why}`;
+    await say("May I?", what, { actions: [{ id: "yes", label: "YES, NANA", ground: "spruce" }, { id: "no", label: "NO", ground: "cranberry" }] });
+  },
   async yes() {
     const item = house.waiting[0];
     if (item) askWord((word) => answer(item, true, word));
@@ -585,6 +595,7 @@ function choose(next) {
 
 const LAST_NIGHT = [{ id: "replay", label: "SHOW ME LAST NIGHT", ground: "spruce" }];
 const KNIT_MINE = [{ id: "mine", label: "KNIT MY WEEK", ground: "spruce" }];
+const ASK_ME = [{ id: "ask", label: "ASK ME", ground: "cranberry" }];
 const TAKE_HOME = [{ id: "print", label: "PATTERN", ground: "spruce" }, { id: "photo", label: "PICTURE", ground: "cranberry" }];
 
 let onEntry = null;
@@ -675,11 +686,12 @@ async function knitYours(typed) {
   set({ brow: 0 });
 }
 
-async function ripForReal(word) {
+const dead = () => ({ ok: false, problem: "The line went dead." });
+
+async function pullOut(asked) {
   const mine = turn;
-  const s = sweater();
-  const top = s.chart.bands.at(-1);
-  const done = await api("api/rip", { slug, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  const top = sweater().chart.bands.at(-1);
+  const done = await asked.catch(dead);
   if (mine !== turn) return;
   if (!done.ok) return say("No", capital(done.problem), { mine });
   set({ busy: true });
@@ -693,11 +705,18 @@ async function ripForReal(word) {
 
 async function answer(item, yes, word) {
   const mine = turn;
-  const done = await api("api/answer", { id: item.id, yes, word }).catch(() => ({ ok: false, problem: "The line went dead." }));
+  const asked = api("api/answer", { id: item.id, yes, word });
+  const rip = item.action === "rip_back";
+  if (yes && rip) {
+    choose(item.details.slug);
+    return pullOut(asked);
+  }
+  const done = await asked.catch(dead);
   if (mine !== turn) return;
   if (!done.ok) return say("No", capital(done.problem), { mine });
   await refresh(3);
-  await say(yes ? "Done" : "Fine", yes ? "It is up, in my own words." : "Then I never wrote it.", { mine });
+  if (!yes) return say("Fine", rip ? "Then it stays in. I only asked." : "Then I never wrote it.", { mine });
+  await say("Done", "It is up, in my own words.", { mine, actions: noteOf(done.item.result) });
 }
 
 async function refresh(tries = 1) {
@@ -825,17 +844,13 @@ async function hello(again = false) {
   const mine = interrupt();
   wakeUp();
   const slept = house.naps?.last ?? 0;
-  if (house.waiting.length) {
-    const item = house.waiting[0];
-    const what = item.action === "leave_note" ? `I wrote you a note, "${item.details.title}". It says: ${item.details.body.replace(/\n+/g, " ")}` : `I would like to pull out ${dayName(item.details.date)}. ${item.why}`;
-    return say("May I?", what.slice(0, 260), { mine, actions: [{ id: "yes", label: "YES, NANA", ground: "spruce" }, { id: "no", label: "NO", ground: "cranberry" }] });
-  }
   if (!again) {
     const first = house.portrait ? ["This is my portrait", `The real me lives on a Fly.io Sprite. This is the room as it was on ${dayWords(house.portrait)}. The cat has not moved.`] : slept > 60_000 ? ["You woke me up", `I was asleep for ${howLong(slept)}, and so was the whole computer. It costs next to nothing that way.`] : ["Come in, come in", "Sit down. I read what you commit all day, and at night I knit it into a sweater. You will wear it."];
     if (!(await say(...first, { mine, hold: 2600 }))) return;
   }
   const n = sweater().days.length;
-  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, "Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.", { mine, actions: sweater().guest ? TAKE_HOME : KNIT_MINE });
+  const asks = house.waiting.length > 0 && !sweater().guest;
+  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, `Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.${asks ? " And I have a question for you." : ""}`, { mine, actions: sweater().guest ? TAKE_HOME : asks ? [...KNIT_MINE, ...ASK_ME] : KNIT_MINE });
 }
 
 let sawBedtime = false;
