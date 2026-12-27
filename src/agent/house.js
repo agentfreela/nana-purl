@@ -178,6 +178,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
       zone: config.zone,
       bedtime: config.bedtime,
       home: config.home,
+      show: config.show ?? config.sweaters[0].slug,
       busy: Boolean(working),
       sweaters: [...sweaters.values()].map(({ slug, title, repo, castOn, gift, days }) => ({ slug, title, repo, castOn, gift: Boolean(gift), days: days.map(({ lifeline: tied, ...d }) => ({ ...d, lifeline: tied?.id ?? null })) })),
       waiting: basket.waiting().map(({ id, action, details, why, at }) => ({ id, action, details, why, at })),

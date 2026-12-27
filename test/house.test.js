@@ -144,7 +144,7 @@ test("naps are counted from the jumps in the clock", async () => {
   for (let i = 0; i < 10; i++) naps.tick((at += 1000));
   at += 3600e3;
   naps.tick();
-  assert.deepEqual(naps.view(), { asleep: 3600e3, awake: 10_000, wakes: 1, since: 0 });
+  assert.deepEqual(naps.view(), { asleep: 3600e3, awake: 10_000, wakes: 1, since: 0, last: 3600e3 });
 });
 
 test("her purse is turned out for real", async () => {
