@@ -36,7 +36,7 @@ Both only answer Sprites whose name starts with `nana-purl`. Press CHECK HER PUR
 | --- | --- |
 | Read commits, knit and have an opinion | Always |
 | Leave you a bedtime note as an issue | On her own only at home, only after a commit past midnight, one a night |
-| Leave any other note, or pull out a day | Only after you say yes with the magic word |
+| Leave any other note, or pull out a day | Only after you read every word of it and say yes with the magic word |
 | Anything else | Nobody taught her that |
 
 The model can ask, but plain code decides, in [`src/agent/permission.js`](src/agent/permission.js).

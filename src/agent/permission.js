@@ -2,8 +2,8 @@ import { randomUUID, scryptSync, timingSafeEqual, randomBytes } from "node:crypt
 import { LATE_UNTIL } from "../engine/chart.js";
 import { clock } from "../engine/when.js";
 
-export const NOTE_TITLE = 80;
-export const NOTE_BODY = 600;
+export const NOTE_TITLE = 60;
+export const NOTE_BODY = 280;
 const PATIENCE = 48 * 3600e3;
 
 export function noteProblems({ title, body } = {}) {
