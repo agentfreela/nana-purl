@@ -4,6 +4,7 @@ import { YARNS } from "/engine/yarn.js";
 import { CAT, NANA } from "./cast.js";
 import { ASPECT } from "./fabric.js";
 import { GLOW, PURL, Quilt, dye, puff, recast } from "./quilt.js";
+import { DEEP, layTray } from "./tray.js";
 
 const W = Object.fromEntries(YARNS.map((y) => [y.id, dye(y.hex)]));
 const YARN = YARNS.map((y) => dye(y.hex));
@@ -524,7 +525,7 @@ export function measure(p, talk) {
   const head = talk.head ? wrap(talk.head.toUpperCase(), Math.floor(inner * 0.84)) : [];
   const lines = talk.text ? wrap(talk.text, inner) : [];
   const actions = talk.actions ?? [];
-  const tall = Math.ceil((13 + head.length * 11 + (head.length && lines.length ? 3 : 0) + lines.length * 11 + (talk.secret !== undefined || talk.entry !== undefined ? 15 : 0) + (actions.length ? 19 : 0)) / 2);
+  const tall = Math.ceil((13 + head.length * 11 + (head.length && lines.length ? 3 : 0) + (talk.tray ? DEEP + 5 : 0) + lines.length * 11 + (talk.secret !== undefined || talk.entry !== undefined ? 15 : 0) + (actions.length ? 19 : 0)) / 2);
   const x = p.talk.right ? p.talk.right - broad : p.talk.x;
   return { x, y: p.talk.y, wide: broad, tall, head, lines };
 }
@@ -569,6 +570,10 @@ export function speak(q, p, talk) {
     at += 11;
   }
   if (m.head.length && m.lines.length) at += 3;
+  if (talk.tray) {
+    layTray(q, x0 + 9, at, wide - 18, talk.tray);
+    at += DEEP + 5;
+  }
   for (const line of m.lines) {
     if (left > 0) q.write(line, x0 + 9, at, INK, false, left);
     left -= line.length;

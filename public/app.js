@@ -7,6 +7,7 @@ import { ASPECT, createFabric, createRoom } from "./fabric.js";
 import { BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
 import { TUNE_LONG, createBand, record } from "./sound.js";
 import { Quilt } from "./quilt.js";
+import { THINGS } from "./tray.js";
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -207,12 +208,12 @@ async function loop(t) {
   sleeping = false;
 }
 
-const tempo = { slow: 1 };
+const tempo = { slow: 1, drop: () => 170 };
 const lettersIn = (lines) => lines.reduce((n, l) => n + l.length, 0);
 const typing = () => act.talk?.secret !== undefined || act.talk?.entry !== undefined;
 
-async function say(head, text, { actions, hold = 0, secret, entry, mine = turn, slow = tempo.slow } = {}) {
-  const talk = { head, text, actions, secret, entry };
+async function say(head, text, { actions, hold = 0, secret, entry, tray, mine = turn, slow = tempo.slow } = {}) {
+  const talk = { head, text, actions, secret, entry, tray };
   const m = measure(p, talk);
   $("said").textContent = `${head ? `${head}${/[?!.]$/.test(head) ? "" : "."} ` : ""}${text}`;
   talk.shown = lettersIn(m.head);
@@ -419,6 +420,19 @@ async function tellStitch(r, c) {
   await say(head, text, { actions: link });
 }
 
+async function tipOut(tray, mine) {
+  for (let k = 0; k < THINGS.length; k++) {
+    for (const [i, lift] of (calm ? [0] : [16, 10, 3, 0, 2, 0]).entries()) {
+      if (mine !== turn || act.talk?.tray !== tray) return;
+      Object.assign(tray, { out: k + 1, lift });
+      paintLater();
+      if (lift === 0 && i < 4) band.play("drop", { n: k });
+      await beat(33);
+    }
+    await beat(tempo.drop(k));
+  }
+}
+
 const doing = {
   async wake() {
     const mine = interrupt();
@@ -481,14 +495,17 @@ const doing = {
     set({ busy: false });
     if (!bag || bag.problem) return say("My purse", "The clasp is stuck. Try again in a minute.", { mine });
     const clean = bag.found.length ? `${plural(bag.found.length, "thing")} in here that should not be: ${bag.found.join(", ")}.` : `${plural(bag.files, "file")}, ${plural(bag.variables, "pocket")}, not one key and not one password.`;
-    await say("Turned out just now", `${clean} The connector holds the key. I just get the phone.`, { mine, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
     doing.bag = bag;
+    const tray = { out: 0, lift: 0, found: bag.found.length > 0 };
+    const told = say("Turned out just now", `${clean} The connector holds the key. I just get the phone.`, { mine, tray, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
+    await tipOut(tray, mine);
+    await told;
   },
   async phones() {
     interrupt();
     const bag = doing.bag;
     const lines = bag.phones.map((c) => `${c.host} ${plural(c.paths.length, "path")}`).join(" and ");
-    await say("Two numbers, no more", `${lines}. I asked GitHub who you are and it said ${bag.refused}. The street door is ${bag.outside === "shut" ? "locked" : "open, somebody should look at that"}.`);
+    await say("Two numbers, no more", `${lines}. I asked GitHub who you are and it said ${bag.refused}. The street door is ${bag.outside === "shut" ? "locked" : "open, somebody should look at that"}.`, { tray: { things: [4] } });
   },
   async tune() {
     if (act.party) {

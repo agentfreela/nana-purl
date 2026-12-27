@@ -55,6 +55,13 @@ export const SOUNDS = {
     tone(ctx, out, { at, hz: 210, to: 96, long: 0.11, loud: 0.2 });
     hiss(ctx, out, hush, { at, hz: 900, q: 0.8, long: 0.04, loud: 0.08 });
   },
+  drop(ctx, out, hush, at, { n = 0 } = {}) {
+    const hz = [620, 190, 330, 260, 150][n % 5];
+    tone(ctx, out, { at, hz, to: hz * 0.6, long: 0.09, loud: 0.13 });
+    hiss(ctx, out, hush, { at, hz: n === 1 ? 700 : 1500, q: 0.8, long: 0.05, loud: 0.07, from: n * 0.07 });
+    if (n === 3) for (const [k, high] of [3120, 4210, 3650].entries()) tone(ctx, out, { at: at + k * 0.045, hz: high, long: 0.16, loud: 0.012 });
+    if (n === 4) for (const high of [1318, 1976]) tone(ctx, out, { at: at + 0.02, hz: high, long: 0.7, loud: 0.022 });
+  },
   alarm(ctx, out, hush, at) {
     for (let k = 0; k < 26; k++) for (const [hz, loud] of [[k % 2 ? 1175 : 988, 0.026], [k % 2 ? 2480 : 2090, 0.007]]) tone(ctx, out, { at: at + k * 0.042, hz, long: 0.12, loud: loud * Math.min(1, 0.3 + k * 0.08) });
   },
