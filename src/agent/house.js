@@ -7,6 +7,7 @@ import { lookAt, openIssue } from "./github.js";
 import { Basket, judge } from "./permission.js";
 import { think } from "./nana.js";
 
+const NTH = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const minutes = (text) => text.split(":").reduce((h, m) => Number(h) * 60 + Number(m));
 
 export function dueDates({ castOn, done, now, zone, bedtime, early = false }) {
@@ -23,7 +24,8 @@ export function dueDates({ castOn, done, now, zone, bedtime, early = false }) {
 
 export async function openHouse({ config, memory, lines, lifeline, door, build = "dev", now = Date.now, models, patience }) {
   const sweaters = new Map();
-  for (const plan of config.sweaters) {
+  const closet = await memory.read("closet", []);
+  for (const plan of [...config.sweaters, ...closet]) {
     const kept = await memory.read(`sweater-${plan.slug}`, { days: [], changed: 0 });
     sweaters.set(plan.slug, { ...plan, ...kept });
   }
@@ -35,6 +37,16 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
     s.changed = now();
     return memory.write(`sweater-${s.slug}`, { days: s.days, changed: s.changed });
   };
+
+  async function castOnNext(s) {
+    const castOn = addDays(s.castOn, WEEK);
+    const own = [...sweaters.values()].filter((o) => !o.gift && o.repo === s.repo);
+    if (s.gift || s.days.length < WEEK || own.some((o) => o.castOn >= castOn)) return;
+    const slug = NTH[own.length] ?? `week-${own.length + 1}`;
+    closet.push({ slug, title: slug, repo: s.repo, castOn });
+    await memory.write("closet", closet);
+    sweaters.set(slug, { ...closet.at(-1), days: [], changed: 0 });
+  }
 
   async function rip({ slug, date }) {
     const s = sweaters.get(slug);
@@ -69,7 +81,8 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
       if (action === "rip_back") return rip(details);
       if (action !== "leave_note") throw new Error("nobody taught her that");
       const note = await postNote(details);
-      const s = [...sweaters.values()].find((o) => o.repo === config.home);
+      const own = [...sweaters.values()].filter((o) => o.repo === config.home && o.days.length);
+      const s = own.find((o) => o.days.some((d) => d.date === details.date)) ?? own.at(-1);
       const day = s?.days.find((d) => d.date === details.date) ?? s?.days.at(-1);
       if (day) {
         day.note = note;
@@ -159,6 +172,7 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
             break;
           }
         }
+        await castOnNext(s);
       }
       tell({ kind: "sleep", knitted });
       return { knitted };

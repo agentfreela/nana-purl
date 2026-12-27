@@ -10,6 +10,7 @@ import { createLifeline } from "../src/agent/lifeline.js";
 import { createMemory } from "../src/agent/memory.js";
 import { createNaps } from "../src/agent/naps.js";
 import { hasKey, turnOut } from "../src/agent/purse.js";
+import { addDays } from "../src/engine/when.js";
 import { takePortrait } from "../src/portrait.js";
 import { createApp, loadShelf } from "../src/server.js";
 
@@ -72,6 +73,23 @@ test("one alarm knits every day that is due, writes it down and survives a resta
   assert.deepEqual((await w.open()).view().sweaters, view.sweaters);
   assert.deepEqual(await w.house.wake(), { knitted: 0 });
   assert.deepEqual(w.house.events().events.map((e) => e.kind), ["wake", "sleep"]);
+});
+
+test("when the week is over she casts on the next sweater and keeps the old one", async () => {
+  const w = await world({ now: ticking(Date.parse("2027-01-05T04:50:00Z")) });
+  await w.house.wake();
+  const own = () => w.house.view().sweaters.filter((s) => !s.gift).map((s) => [s.slug, s.castOn, s.days.length]);
+  const all = own();
+  assert.deepEqual(all.map(([slug]) => slug), ["first", "second"]);
+  assert.equal(all[0][2], 7);
+  assert.equal(all[1][1], addDays(all[0][1], 7));
+  assert.equal(all[1][2], dueDates({ castOn: all[1][1], done: 0, now: Date.parse("2027-01-05T04:50:00Z"), zone: NY, bedtime: "23:45" }).length);
+  assert.ok(all[1][2] > 0 && all[1][2] < 7);
+  assert.equal(w.house.view().sweaters.filter((s) => s.gift).length, 1);
+  await w.house.wake();
+  assert.deepEqual(own(), all);
+  const again = await w.open();
+  assert.deepEqual(again.view().sweaters.filter((s) => !s.gift).map((s) => [s.slug, s.castOn, s.days.length]), all);
 });
 
 test("late at night the note goes up at once, in her own house only", async () => {

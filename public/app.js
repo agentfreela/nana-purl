@@ -539,6 +539,8 @@ const doing = {
     const dates = next.days.length ? `${dayName(next.days[0].date)} to ${dayName(next.days.at(-1).date)}` : "";
     if (next.guest) return say("And this one is yours", `That is ${next.repo}, ${dates}. I kept it warm for you.`, { mine, actions: TAKE_HOME });
     if (next.gift) return say("A present for you lot", `This is the real week of ${next.repo}, ${dates}. I read every commit and knitted it. It itches.`, { mine, actions: KNIT_MINE });
+    if (!next.days.length) return say("Fresh on the needles", "Only the hem so far. A new week, a new sweater. I start on it at a quarter to midnight.", { mine });
+    if (next.chart.finished) return say("My own dear one", `${dates}, all seven days and off the needles. Print the pattern and make one yourself.`, { mine, actions: TAKE_HOME });
     return say("My own dear one", "This one is my memory. I write nothing else down, so be careful with it.", { mine });
   },
   async mine() {

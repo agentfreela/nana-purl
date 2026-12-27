@@ -103,7 +103,7 @@ export function createApp({ house, naps, shelf, purse, build }) {
           res.writeHead(200, { "Content-Type": item.type, "Cache-Control": "public, max-age=300", Vary: "Accept-Encoding", ...(zipped ? { "Content-Encoding": "gzip" } : {}), ...HEADERS });
           return res.end(req.method === "HEAD" ? undefined : zipped ? item.small : item.body);
         }
-        const print = url.pathname.match(/^\/pattern\/([a-z-]+)\.pdf$/);
+        const print = url.pathname.match(/^\/pattern\/([a-z0-9-]+)\.pdf$/);
         const s = print && house.sweaters.get(print[1]);
         if (s) return send(res, 200, leaflet(knit(s.days), s.days, { title: s.title, repo: s.repo }), { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="nana-purl-${s.slug}.pdf"` });
       }
