@@ -133,7 +133,7 @@ function bulbs() {
     const wave = calm ? 1 : act.party ? Math.max(0, 1 - ((((t - act.party) / 0.29 - i) % 5) + 5) % 5 / 1.6) : 0.5 + 0.5 * Math.sin(t * 1.9 - i * 1.2566);
     out[i] = act.asleep ? 0.55 + 0.45 * wave : 0.35 + 0.65 * wave;
   }
-  out[5] = calm ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 3.1));
+  out[5] = calm ? 0.3 : 0.14 + 0.36 * Math.abs(Math.sin(t * 3.1));
   return out;
 }
 
@@ -149,7 +149,7 @@ function draw() {
   const mix = (a, b) => a + (b - a) * on;
   const cam = act.camera ?? { x: 0, y: 0, zoom: 1 };
   const col = (canvas.width / p.cols) * (p.cols / (p.wide / p.col)) * cam.zoom;
-  const lens = act.lens && !act.camera ? [(act.lens.x * canvas.width) / p.wide, (act.lens.y * canvas.height) / p.tall, 25 * col * (p.tower ? 0.8 : 1), 3.6] : null;
+  const lens = act.lens ? [(act.lens.x / p.col - cam.x) * col, ((act.lens.y * ASPECT) / p.col - cam.y) * (col / ASPECT), 25 * col * (p.tower ? 0.8 : 1), 3.6] : null;
   fabric.draw(quilt, { view: [cam.x, cam.y, col], room: room.mix([mix(0.47, 0.82), mix(0.44, 0.79), mix(0.64, 0.8)], levels), bulbs: light, lens });
 }
 
@@ -207,13 +207,16 @@ async function loop(t) {
   sleeping = false;
 }
 
+const tempo = { slow: 1 };
+const lettersIn = (lines) => lines.reduce((n, l) => n + l.length, 0);
 const typing = () => act.talk?.secret !== undefined || act.talk?.entry !== undefined;
 
-async function say(head, text, { actions, hold = 0, secret, entry, mine = turn, slow = 1 } = {}) {
-  const talk = { head, text, actions, secret, entry, shown: 0 };
-  $("said").textContent = `${head ? `${head}${/[?!.]$/.test(head) ? "" : "."} ` : ""}${text}`;
+async function say(head, text, { actions, hold = 0, secret, entry, mine = turn, slow = tempo.slow } = {}) {
+  const talk = { head, text, actions, secret, entry };
   const m = measure(p, talk);
-  talk.letters = [...m.head, ...m.lines].reduce((n, l) => n + l.length, 0);
+  $("said").textContent = `${head ? `${head}${/[?!.]$/.test(head) ? "" : "."} ` : ""}${text}`;
+  talk.shown = lettersIn(m.head);
+  talk.letters = talk.shown + lettersIn(m.lines);
   if (act.asleep) wakeUp();
   set({ talk });
   placeActions();
@@ -478,7 +481,7 @@ const doing = {
     set({ busy: false });
     if (!bag || bag.problem) return say("My purse", "The clasp is stuck. Try again in a minute.", { mine });
     const clean = bag.found.length ? `${plural(bag.found.length, "thing")} in here that should not be: ${bag.found.join(", ")}.` : `${plural(bag.files, "file")}, ${plural(bag.variables, "pocket")}, not one key and not one password.`;
-    await say("Turned out just now", `${clean} GitHub still picks up when I ring, because the connector holds the key. I never saw it.`, { mine, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
+    await say("Turned out just now", `${clean} The connector holds the key. I just get the phone.`, { mine, actions: [{ id: "phones", label: "WHO CAN YOU RING?", ground: "midnight" }] });
     doing.bag = bag;
   },
   async phones() {
@@ -656,7 +659,7 @@ async function ripForReal(word) {
   set({ busy: true });
   await unravel(top.from + top.rows, top.from, mine);
   const back = done.item?.result?.lifeline;
-  say(back ? `Back to ${back}` : "Pulled out", back ? "I tugged the lifeline. The whole computer is going back to that night, so hold on a second." : "By hand, stitch by stitch. I knit that day again tonight.", { mine });
+  say(back ? `Back to ${back}` : "Pulled out", back ? "The green thread is a checkpoint. One tug, and the whole computer is back in that night. Hold on a second." : "By hand, stitch by stitch. I knit that day again tonight.", { mine });
   await pause(2500);
   await refresh(12);
   set({ busy: false });
@@ -842,7 +845,7 @@ await begin();
 if (film) {
   Object.assign(window, {
     __ready: true,
-    nana: { act, set, clock, advance, draw, press, hello, replay, knitYours, say, tellStitch, interrupt, choose, beat, nodOff, wakeUp, heard, record, get plan() { return p; }, get house() { return house; }, sweater, stitchAt, setTurn: () => ++turn },
+    nana: { act, set, clock, advance, draw, press, hello, replay, knitYours, say, tell, lineFor, tellStitch, interrupt, choose, change, knitRows, hear, beat, nodOff, wakeUp, band, tempo, lettersIn: (talk) => lettersIn(measure(p, talk).lines), canvas, heard, record, get plan() { return p; }, get house() { return house; }, sweater, stitchAt, setTurn: () => ++turn },
   });
   draw();
 }
