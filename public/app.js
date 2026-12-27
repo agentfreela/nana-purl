@@ -78,6 +78,8 @@ const QUIPS = {
   other: "I am not sure what that was. Orange.",
 };
 
+const KNOWN = { "api.github.com": "GitHub", "generativelanguage.googleapis.com": "Gemini" };
+
 const sweater = () => house?.sweaters.find((s) => s.slug === slug) ?? blank;
 const wool = () => {
   const choice = sweater().days.at(-1)?.choice;
@@ -504,8 +506,8 @@ const doing = {
   async phones() {
     interrupt();
     const bag = doing.bag;
-    const lines = bag.phones.map((c) => `${c.host} ${plural(c.paths.length, "path")}`).join(" and ");
-    await say("Two numbers, no more", `${lines}. I asked GitHub who you are and it said ${bag.refused}. The street door is ${bag.outside === "shut" ? "locked" : "open, somebody should look at that"}.`, { tray: { things: [4] } });
+    const lines = bag.phones.map((c) => `${KNOWN[c.host] ?? c.host}, ${plural(c.paths.length, "path")}. `).join("");
+    await say("Two numbers, no more", `${lines}Anything else is a wrong number. I asked GitHub who you are and it said ${bag.refused}. The street door is ${bag.outside === "shut" ? "locked" : "open, somebody should look at that"}.`, { tray: { things: [4] } });
   },
   async tune() {
     if (act.party) {
