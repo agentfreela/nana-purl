@@ -1,4 +1,4 @@
-import { HEM, TALL, WIDE, knit } from "./engine/chart.js";
+import { HEM, TALL, WIDE, knit, markAt } from "./engine/chart.js";
 import { readDays } from "./engine/day.js";
 import { inHerSleep } from "./engine/habits.js";
 import { addDays, localTime } from "./engine/when.js";
@@ -412,7 +412,7 @@ function storyOf(r, c) {
   if (at < 0) return { head: "Bound off", text: "The week was over, so I closed the neck and put the sleeves on. Print the pattern and make one yourself." };
   const b = s.chart.bands[at];
   const day = s.days[at];
-  const mark = b.marks.filter((m) => r >= m.row - 1 && r <= m.row + m.rows && c >= m.col - 1 && c <= m.col + m.cols).sort((x, y) => Math.abs(x.col + x.cols / 2 - c) + Math.abs(x.row + x.rows / 2 - r) - Math.abs(y.col + y.cols / 2 - c) - Math.abs(y.row + y.rows / 2 - r))[0];
+  const mark = markAt(b, r, c);
   if (!mark) {
     const commit = day.commits.find((x) => x.id === day.about);
     return { head: dayWords(day.date), text: `${commit ? `${quoted(commit.subject)} ` : ""}${day.remark}`, commit, note: day.note };

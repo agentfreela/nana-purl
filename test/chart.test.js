@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BODY, BUSY, HEM, PLAIN, QUIET, TALL, WEEK, WIDE, YOKE, bandRows, checkChoice, contrast, countYarn, isLive, knit, liveStitches, neckOpening, placeCommits, runs, shade } from "../src/engine/chart.js";
+import { BODY, BUSY, HEM, PLAIN, QUIET, TALL, WEEK, WIDE, YOKE, bandRows, checkChoice, contrast, countYarn, isLive, knit, liveStitches, markAt, neckOpening, placeCommits, runs, shade } from "../src/engine/chart.js";
 import { readBack } from "../src/engine/readback.js";
 import { MOTIFS } from "../src/engine/motifs.js";
 import { wordWidth } from "../src/engine/letters.js";
@@ -78,6 +78,14 @@ test("one commit is one stitch at the time it was made", () => {
   assert.deepEqual(places.map((p) => [p.col, p.level]), [[0, 0], [0, 1], [0, 2], [1, 0], [59, 0], [119, 0], [119, 1], [119, 2], [118, 0]]);
   const chart = knit([{ date: "2026-12-27", commits, choice: week([1])[0].choice }]);
   assert.equal(chart.bands[0].marks.filter((m) => m.cols === 1).length, commits.length);
+});
+
+test("every stitch tells its own commit, even in a crowd", () => {
+  const minutes = [220, 221, 235, 248, 248, 249, 700, 701, 702, 703, 704, 715, 716];
+  const day = { ...week([1])[0], commits: minutes.map((minute, i) => ({ id: String(i), minute, subject: `Commit ${i}`, kind: "fix" })) };
+  const band = knit([day]).bands[0];
+  assert.deepEqual(band.marks.map((m) => m.commit).sort((a, b) => a - b).filter((n, i, all) => n !== all[i - 1]), minutes.map((_, i) => i));
+  for (const m of band.marks) for (let r = m.row; r < m.row + m.rows; r++) for (let c = m.col; c < m.col + m.cols; c++) assert.equal(markAt(band, r, c).commit, m.commit);
 });
 
 test("a commit after midnight gets a bell and a decent hour does not", () => {

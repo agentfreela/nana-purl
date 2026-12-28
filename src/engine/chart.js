@@ -187,6 +187,12 @@ function yokeRows() {
   });
 }
 
+export function markAt(band, r, c) {
+  const off = (m) => Math.abs(m.row + (m.rows - 1) / 2 - r) + Math.abs(m.col + (m.cols - 1) / 2 - c);
+  const near = band.marks.filter((m) => r >= m.row - 1 && r <= m.row + m.rows && c >= m.col - 1 && c <= m.col + m.cols);
+  return near.sort((a, b) => off(a) - off(b))[0];
+}
+
 export function knit(days) {
   const rows = hemRows();
   const bands = [];
