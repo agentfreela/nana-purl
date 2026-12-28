@@ -28,6 +28,13 @@ test("a band never takes rows that a later day will need", () => {
     }
 });
 
+test("a quiet word keeps a clean row between itself and the lifeline", () => {
+  const { rows, bands: [band] } = knit(week([0]));
+  const wools = (r) => new Set(rows[band.from + r]).size;
+  assert.equal(band.rows, QUIET);
+  assert.deepEqual([QUIET - 3, QUIET - 2, QUIET - 1].map(wools), [2, 1, 1]);
+});
+
 test("rows grow one day at a time and older rows never change", () => {
   const days = week([12, 3, 0, 9, 5, 8, 2]);
   let before = knit([]);

@@ -18,7 +18,7 @@ const STEEL = dye("#3FC1D0");
 const STEEL_LIGHT = dye("#8BE6EC");
 const STEEL_DARK = dye("#1B8797");
 const CHALK = dye("#9A5C7A");
-const LIME = dye("#C9F53A");
+const NEON = dye("#39F06A", GLOW + 6);
 const GOLD = dye("#E9B530");
 const INK = dye("#33202A");
 
@@ -372,14 +372,14 @@ function baste(q, p, x0, hem, rows, roomy, ahead) {
 
 function lifeline(q, p, x0, hem, row, tag) {
   const y = hem - row;
-  for (let c = -7; c < WIDE + 9; c++) if (((c % 4) + 4) % 4 < 2 || c < 0 || c >= WIDE) q.dot(x0 + c, y, LIME, 7);
-  q.strand([[x0 + WIDE + 8, y], [x0 + WIDE + 10, y + 3], [x0 + WIDE + 9, y + 7]], LIME, 7);
+  for (let c = -7; c < WIDE + 9; c++) if (c % 4 !== 3 || c < 0 || c >= WIDE) q.dot(x0 + c, y, NEON, 7);
+  q.strand([[x0 + WIDE + 8, y], [x0 + WIDE + 10, y + 3], [x0 + WIDE + 9, y + 7]], NEON, 7);
   if (!tag || p.tower) return;
   const wide = Math.max(12, tag.length * 4 + 5);
   const x = x0 + WIDE + 4;
   q.tuck(x, y + 8, wide, 9, 8);
   q.patch(x * 2, (y + 8) * 2, wide * 2, 18, W.mothball);
-  for (let i = 0; i < wide * 2; i++) for (const j of [0, 17]) q.stitch(x * 2 + i, (y + 8) * 2 + j, LIME);
+  for (let i = 0; i < wide * 2; i++) for (const j of [0, 17]) q.stitch(x * 2 + i, (y + 8) * 2 + j, NEON);
   q.write(tag, x * 2 + 5, (y + 8) * 2 + 5, W.oldflame, true);
 }
 

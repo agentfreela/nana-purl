@@ -62,6 +62,6 @@ You do not have to wait for tonight. `sprites POST /nana-purl/automations/bedtim
 
 ## Tests
 
-`npm test` runs 66 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
+`npm test` runs 69 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
 
 MIT licensed. Knitted by wyy agency during Fly.io Hack-mas 2026.

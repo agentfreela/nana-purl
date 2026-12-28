@@ -138,6 +138,7 @@ function bulbs() {
     out[i] = act.asleep ? 0.55 + 0.45 * wave : 0.35 + 0.65 * wave;
   }
   out[5] = calm ? 0.3 : 0.14 + 0.36 * Math.abs(Math.sin(t * 3.1));
+  out[6] = 0.46;
   return out;
 }
 
@@ -423,7 +424,7 @@ function storyOf(r, c) {
 async function tellStitch(r, c) {
   interrupt();
   band.play("press");
-  if (act.tied === r && !sweater().chart.finished) {
+  if ((r === act.tied || r === act.tied - 1) && !sweater().chart.finished) {
     return say("My lifeline", `That green thread is checkpoint ${act.tag || "zero"}. One tug and the whole computer goes back to how it was that night.`);
   }
   const { head, text, commit, note } = storyOf(r, c);
