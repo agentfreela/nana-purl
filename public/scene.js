@@ -73,11 +73,13 @@ const darker = (colour, by) => {
   return ((colour & 0xff000000) | part(16) | part(8) | part(0)) >>> 0;
 };
 
+const HALL = 494;
+
 export function plan(wide, tall) {
   const tower = wide / tall < 1.05;
-  const col = tower ? (wide < 600 ? wide / 130 : Math.min(wide / 130, (tall * ASPECT) / 470)) : Math.min(wide / 326, (tall * ASPECT) / 250);
+  const col = tower ? (wide < 600 ? wide / 130 : Math.min(wide / 130, (tall * ASPECT) / HALL)) : Math.min(wide / 326, (tall * ASPECT) / 250);
   const cols = Math.ceil(wide / col - 1e-6);
-  const rows = Math.max(tower ? 470 : 250, Math.ceil((tall * ASPECT) / col - 1e-6));
+  const rows = Math.max(tower ? HALL : 250, Math.ceil((tall * ASPECT) / col - 1e-6));
   const p = { tower, col, cols, rows, wide, tall: tower ? Math.max(tall, Math.floor((rows * col) / ASPECT)) : tall };
   if (tower) {
     const left = Math.floor((cols - 130) / 2);
@@ -247,7 +249,8 @@ function lighter(colour, by) {
 const NECK_TOP = TALL + 5;
 const COLLAR = (() => {
   const cells = [];
-  const open = (r, c) => c >= 0 && c < WIDE && (r >= TALL ? c >= 39 && c < 81 : r >= 0 && !isLive(r, c));
+  const half = (r) => 21 * Math.sqrt(1 - (Math.max(0, r - TALL + 1) / 9) ** 2);
+  const open = (r, c) => c >= 0 && c < WIDE && (r >= TALL ? Math.abs(c + 0.5 - WIDE / 2) <= half(r) : r >= 0 && !isLive(r, c));
   for (let r = TALL - 16; r <= NECK_TOP; r++)
     for (let c = 36; c < 84; c++) {
       if (!open(r, c)) continue;
@@ -306,8 +309,7 @@ export function hang(q, p, s) {
       if (isLive(whole, c)) put(c, whole, YARN[row[c]], 4);
     }
   }
-  for (const band of chart.bands)
-    for (const bell of band.bells) if (bell.row < whole) ring(q, x0 + bell.col, hem - 1 - bell.row);
+  for (const { bell, col, row } of bellsOn(chart)) if (bell.row < whole) q.rows(BELL, x0 + col - 4, hem - 1 - row, BELL_DYES, 8, bellRelief);
   if (done)
     for (const [c, r, kind, near] of COLLAR) {
       if (kind === "inside") put(c, r, darker(YARN[3], 0.62), 1, 0.7);
@@ -318,8 +320,28 @@ export function hang(q, p, s) {
   if (!done) needles(q, x0, hem - 1 - whole, YARN[(chart.rows[whole] ?? chart.rows.at(-1))[2]], part);
 }
 
-function ring(q, x, y) {
-  q.rows([".y.", "yYy", "yyy", "yky"], x - 1, y - 1, { y: TWINKLE, Y: recast(W.mothball, GLOW + 5), k: INK }, 7);
+const BELL = ["...bbb...", "...b.b...", "..bbbbb..", ".blyyydb.", "blWWyyydb", "blWyyyydb", "blyyyyddb", "boooooodb", "blyyyyddb", "byykkkydb", ".byykydb.", ".bdykddb.", "..bbbbb.."];
+const bellRelief = puff(BELL, { bylWdok: 1.1 }, 6);
+const BELL_DYES = { b: dye("#7A3F08"), l: dye("#FFDE6B"), y: dye("#FBBE24"), d: dye("#D98B0C"), o: dye("#C77A08"), W: recast(W.mothball, GLOW + 5), k: INK };
+
+export function bellsOn(chart) {
+  return chart.bands.flatMap((band, n) => {
+    const far = Math.max(12, Math.min(40, (chart.bands[n - 1]?.start ?? WIDE) - 5));
+    const step = (all) => Math.min(6, (far - 3) / Math.max(1, all.length - 1));
+    const half = ({ all }) => ((all.length - 1) * step(all)) / 2;
+    const heap = (all) => ({ all, at: Math.max(3 + half({ all }), Math.min(far - half({ all }), all.reduce((sum, bell) => sum + bell.col, 0) / all.length)) });
+    const heaps = [];
+    for (const bell of [...band.bells].sort((a, b) => a.col - b.col || a.row - b.row)) {
+      let last = heap([bell]);
+      while (heaps.length && heaps.at(-1).at + half(heaps.at(-1)) + 6 > last.at - half(last)) last = heap([...heaps.pop().all, ...last.all]);
+      heaps.push(last);
+    }
+    return heaps.flatMap(({ all, at }) => all.map((bell, i) => ({ bell, under: band.from, col: Math.round(at + (i - (all.length - 1) / 2) * step(all)), row: band.from + 1 - (i % 2) * 3 })));
+  });
+}
+
+export function bellAt(chart, r, c) {
+  return bellsOn(chart).reverse().find(({ under, col, row }) => Math.abs(c - col) <= 4 && r <= Math.min(row, under) && r > row - BELL.length)?.bell;
 }
 
 function baste(q, p, x0, hem, rows, roomy, ahead) {

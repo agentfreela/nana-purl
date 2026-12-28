@@ -163,7 +163,7 @@ export function knitBand(commits, choice, rows) {
       marks.push({ row: PLAIN + 2, col: left, rows: TOKEN_TALL, cols: TOKEN_TALL, commit: n });
     });
   }
-  return { rows: band, marks, bells };
+  return { rows: band, start, marks, bells };
 }
 
 function paradeYarn(kind, ground, ink) {
@@ -196,7 +196,7 @@ export function knit(days) {
     const band = knitBand(day.commits, day.choice, tall);
     const from = rows.length;
     rows.push(...band.rows);
-    bands.push({ day: i, date: day.date, from, rows: tall, marks: band.marks.map((m) => ({ ...m, row: m.row + from })), bells: band.bells.map((b) => ({ ...b, row: b.row + from })) });
+    bands.push({ day: i, date: day.date, from, rows: tall, start: band.start, marks: band.marks.map((m) => ({ ...m, row: m.row + from })), bells: band.bells.map((b) => ({ ...b, row: b.row + from })) });
     used += tall;
   });
   const finished = days.length >= WEEK;

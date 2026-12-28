@@ -4,7 +4,7 @@ import { inHerSleep } from "./engine/habits.js";
 import { addDays, localTime } from "./engine/when.js";
 import { KINDS, yarn } from "./engine/yarn.js";
 import { ASPECT, createFabric, createRoom } from "./fabric.js";
-import { BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
+import { bellAt, BUTTONS, crimped, curl, furnish, hang, measure, plan, seat, sewButtons, snore, speak, wind, workingYarn } from "./scene.js";
 import { TUNE_LONG, createBand, record } from "./sound.js";
 import { Quilt } from "./quilt.js";
 import { THINGS } from "./tray.js";
@@ -405,6 +405,8 @@ async function sitWith() {
 
 function storyOf(r, c) {
   const s = sweater();
+  const bell = bellAt(s.chart, r, c);
+  if (bell) [r, c] = [bell.row, bell.col];
   if (r < HEM) return { head: `Cast on, ${WIDE} stitches`, text: s.gift ? "That is the hem. A week of somebody else's work starts here." : "That is the hem. Every week starts with a hem, two by two, tight enough to stay up." };
   const at = s.chart.bands.findIndex((b) => r >= b.from && r < b.from + b.rows);
   if (at < 0) return { head: "Bound off", text: "The week was over, so I closed the neck and put the sleeves on. Print the pattern and make one yourself." };
