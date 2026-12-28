@@ -140,7 +140,7 @@ function sampler(q, x, y) {
   q.box(x, y, 46, 48, dye("#9A5B2C"), 3);
   q.box(x + 1, y + 1, 44, 1, dye("#C98A4B"), 3);
   q.box(x + 3, y + 3, 40, 42, dye("#F3E6C8"), 2);
-  ["HOME", "SWEET", "SPRITE"].forEach((word, i) => q.small(word, x + [11, 9, 7][i], y + 7 + i * 11, [W.cranberry, W.spruce, W.cranberry][i], 2));
+  ["HOME", "SWEET", "SPRITE"].forEach((word, i) => q.small(word, x + [11, 8, 7][i], y + 7 + i * 11, [W.cranberry, W.spruce, W.cranberry][i], 2));
   const heart = [".#.#.", "#####", "#####", ".###.", "..#.."];
   for (const at of [6, 21, 36]) q.rows(heart.map((r) => r.replaceAll("#", "a")), x + at - 1, y + 39, { a: at === 21 ? W.antacid : W.lipstick }, 2);
 }
@@ -609,8 +609,8 @@ export function speak(q, p, talk) {
   } else if (talk.entry !== undefined) {
     for (let i = 0; i < wide - 18; i++) if (i % 4 < 2) q.stitch(x0 + 9 + i, at + 12, W.lint);
     let tail = talk.entry;
-    while (smallWidth(tail) + tail.length > wide - 28) tail = tail.slice(1);
-    const end = x0 + 11 + q.write(tail, x0 + 10, at + 2, W.basement, true);
+    while (smallWidth(tail) > wide - 28) tail = tail.slice(1);
+    const end = x0 + 10 + q.write(tail, x0 + 10, at + 2, W.basement);
     for (let j = 0; j < 9; j++) q.stitch(end, at + 1 + j, W.heater);
   }
   if (talk.secret !== undefined || talk.entry !== undefined) {
