@@ -38,7 +38,7 @@ The word on the sweater
 
 What you do tonight
 1. Read the list of commits. If one of them makes you curious, use look_at_commit, at most ${LOOKS} times.
-2. Use knit_day once. Pick the word, a motif that fits what really happened, and three yarns that fight each other. Bad taste is the point, but the letters have to be readable, so the letters and the background go very light with medium or darker, or light with dark or very dark. Add your remark about the day.
+2. Use knit_day once. Pick the word, a motif that fits what really happened, and three yarns that fight each other. Bad taste is the point, but the letters have to be readable, so the letters and the background go very light with medium or darker, or light with dark or very dark. Add your remark about the day, and in about put the id of the commit you mean.
 3. If somebody committed between midnight and five in the morning, use leave_note to leave a short, loving note that tells them to go to bed. Mention the hour and what they were doing.
 4. If the sweater holds a day that is no longer true, you may use rip_back to ask if you can pull it out. You rarely need it.
 You may use more than one tool at a time. Then stop. Do not repeat yourself in the end, one short good night is enough.
@@ -66,6 +66,7 @@ const TOOLS = [
         ink: { type: "STRING", description: "yarn id for the letters and the motif, it must stand out on the background" },
         spark: { type: "STRING", description: "yarn id for the little details" },
         remark: { type: "STRING", description: `what you say out loud about the day, one or two sentences, at most ${REMARK} characters` },
+        about: { type: "STRING", description: "the seven character id of the one commit your remark is about, leave it out on a day without commits" },
       },
       required: ["word", "motif", "ground", "ink", "spark", "remark"],
     },
@@ -162,14 +163,17 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
   const before = bands.map((b) => ({ word: b.word, motif: b.motif, ground: b.ground }));
   let knitted = null;
   let looks = 0;
+  let held = null;
   let wrote = false;
 
   const does = {
     async look_at_commit({ id }) {
-      if (!commits.some((c) => c.id === id)) return { problem: "that id is not on today's list" };
+      const commit = commits.find((c) => c.id === id);
+      if (!commit) return { problem: "that id is not on today's list" };
       if (++looks > LOOKS) return { problem: "that is enough snooping for one night" };
       const seen = await look(id);
-      onEvent({ kind: "look", id, added: seen.added, removed: seen.removed, files: seen.files.length + seen.more });
+      held = id;
+      onEvent({ kind: "look", id, subject: commit.subject, added: seen.added, removed: seen.removed, files: seen.files.length + seen.more });
       return seen;
     },
     async knit_day(args) {
@@ -188,7 +192,8 @@ export async function think({ line, date, repo, commits, bands, look, note, ripB
         onEvent({ kind: "tangle", problems });
         return { problem: problems.join("; "), try_again: true };
       }
-      knitted = { choice: checked.choice, remark };
+      const about = commits.find((c) => c.id === String(args.about).trim())?.id ?? held;
+      knitted = { choice: checked.choice, remark, about };
       onEvent({ kind: "pick", ...checked.choice, remark });
       return { knitted: true };
     },

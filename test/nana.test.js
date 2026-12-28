@@ -35,10 +35,19 @@ test("she reads, looks closer, knits and says something", async () => {
   const { made, events } = await run(line);
   assert.deepEqual(made.choice, { word: "GO TO BED", motif: "owl", ground: "midnight", ink: "butter", spark: "antacid" });
   assert.equal(made.remark, good.remark);
+  assert.equal(made.about, "aaaaaaa");
+  assert.equal(events.find((e) => e.kind === "look").subject, commits[0].subject);
   assert.equal(made.by, "nana");
   assert.deepEqual(events.map((e) => e.kind), ["think", "look", "think", "pick", "think"]);
   assert.equal(line.heard[1].body.contents[1].parts[0].thoughtSignature, "keep me");
   assert.equal(line.heard[1].body.contents[2].parts[0].functionResponse.name, "look_at_commit");
+});
+
+test("she says which commit she means, and a wrong id never spoils the night", async () => {
+  const about = async (...turns) => (await run(model(...turns))).made.about;
+  assert.equal(await about([call("look_at_commit", { id: "aaaaaaa" })], [call("knit_day", { ...good, about: "bbbbbbb" })]), "bbbbbbb");
+  assert.equal(await about([call("look_at_commit", { id: "aaaaaaa" })], [call("knit_day", { ...good, about: "fffffff" })]), "aaaaaaa");
+  assert.equal(await about([call("knit_day", good)]), null);
 });
 
 test("a chart nobody can knit comes back to her with the reason", async () => {

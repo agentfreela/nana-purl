@@ -56,6 +56,7 @@ const spell = (n) => small[n] ?? String(n);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 const oclock = (minute) => `${Math.floor(minute / 60) % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${minute < 720 ? "am" : "pm"}`;
 const dayName = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+const quoted = (subject) => `"${subject}${/[.!?]$/.test(subject) ? "" : "."}"`;
 const dayWords = (date) => `${dayName(date)} ${Number(date.slice(8))}`;
 const howLong = (ms) => {
   const minutes = Math.round(ms / 60000);
@@ -295,7 +296,7 @@ function lineFor(event) {
     case "lifeline":
       return event.id ? `First a lifeline through the stitches. That is checkpoint ${event.id}. If I ruin this, we all go back to here.` : null;
     case "look":
-      return `Let me hold ${event.id} up to the light. ${plural(event.added, "line")} in, ${event.removed} out.`;
+      return `${event.subject ? `${quoted(event.subject)} Let me hold that one` : `Let me hold ${event.id}`} up to the light. ${plural(event.added, "line")} in, ${event.removed} out.`;
     case "tangle":
       return "No, no. Nobody could knit that. Again.";
     case "silence":
@@ -401,16 +402,19 @@ async function sitWith() {
 
 function storyOf(r, c) {
   const s = sweater();
-  if (r < HEM) return [`Cast on, ${WIDE} stitches`, s.gift ? "That is the hem. A week of somebody else's work starts here." : "That is the hem. Every week starts with a hem, two by two, tight enough to stay up."];
+  if (r < HEM) return { head: `Cast on, ${WIDE} stitches`, text: s.gift ? "That is the hem. A week of somebody else's work starts here." : "That is the hem. Every week starts with a hem, two by two, tight enough to stay up." };
   const at = s.chart.bands.findIndex((b) => r >= b.from && r < b.from + b.rows);
-  if (at < 0) return ["Bound off", `The week was over, so I closed the neck and put the sleeves on. Print the pattern and make one yourself.`];
+  if (at < 0) return { head: "Bound off", text: "The week was over, so I closed the neck and put the sleeves on. Print the pattern and make one yourself." };
   const b = s.chart.bands[at];
   const day = s.days[at];
   const mark = b.marks.filter((m) => r >= m.row - 1 && r <= m.row + m.rows && c >= m.col - 1 && c <= m.col + m.cols).sort((x, y) => Math.abs(x.col + x.cols / 2 - c) + Math.abs(x.row + x.rows / 2 - r) - Math.abs(y.col + y.cols / 2 - c) - Math.abs(y.row + y.rows / 2 - r))[0];
-  if (!mark) return [dayWords(day.date), day.remark, at];
+  if (!mark) {
+    const commit = day.commits.find((x) => x.id === day.about);
+    return { head: dayWords(day.date), text: `${commit ? `${quoted(commit.subject)} ` : ""}${day.remark}`, commit, note: day.note };
+  }
   const commit = day.commits[mark.commit];
-  const late = commit.minute < 300 ? " That one has a bell on it. You know why." : ` ${QUIPS[commit.kind]}`;
-  return [`${dayWords(day.date)}, ${oclock(commit.minute)}`, `"${commit.subject}"${late}`, at, commit];
+  const late = commit.minute < 300;
+  return { head: `${dayWords(day.date)}, ${oclock(commit.minute)}`, text: `${quoted(commit.subject)} ${late ? "That one has a bell on it. You know why." : QUIPS[commit.kind]}`, commit, note: late && day.note };
 }
 
 async function tellStitch(r, c) {
@@ -419,10 +423,10 @@ async function tellStitch(r, c) {
   if (act.tied === r && !sweater().chart.finished) {
     return say("My lifeline", `That green thread is checkpoint ${act.tag || "zero"}. One tug and the whole computer goes back to how it was that night.`);
   }
-  const [head, text, at, commit] = storyOf(r, c);
-  const note = commit?.minute >= 300 ? [] : noteOf(sweater().days[at]?.note, commit && "THE NOTE");
-  const link = commit ? [{ id: `open:https://github.com/${sweater().repo}/commit/${commit.id}`, label: note.length ? "THE COMMIT" : "SEE IT ON GITHUB", ground: "midnight" }] : [];
-  await say(head, text, { actions: [...link, ...note] });
+  const { head, text, commit, note } = storyOf(r, c);
+  const pinned = noteOf(note, commit && "THE NOTE");
+  const link = commit ? [{ id: `open:https://github.com/${sweater().repo}/commit/${commit.id}`, label: pinned.length ? "THE COMMIT" : "SEE IT ON GITHUB", ground: "midnight" }] : [];
+  await say(head, text, { actions: [...link, ...pinned] });
 }
 
 async function tipOut(tray, mine) {
