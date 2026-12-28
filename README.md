@@ -19,7 +19,7 @@
 
 A night takes her a few seconds. Then the computer goes back to sleep.
 
-**The sweater is her only memory.** It is 120 stitches wide and 180 rows high. One day is one band and one commit is one stitch on the blue strip, where a column is twelve minutes. Anything between midnight and five in the morning gets a bell. Before she starts a new day she reads the old bands back off the needles, stitch by stitch, and that is all the model ever hears about the past.
+**The sweater is her only memory.** It is 120 stitches wide and 180 rows high. One day is one band and one commit is one stitch on the blue strip, where a column is twelve minutes. Anything between midnight and five in the morning gets a bell, and whatever you push after she goes to bed waits for the next band. Before she starts a new day she reads the old bands back off the needles, stitch by stitch, and that is all the model ever hears about the past.
 
 ## How the connectors come in
 

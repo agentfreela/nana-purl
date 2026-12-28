@@ -102,7 +102,7 @@ export function recall(bands) {
 export const onHerMind = (date) => ON_HER_MIND[Math.floor(Date.parse(`${date}T12:00:00Z`) / 864e5) % ON_HER_MIND.length];
 
 export function tonight({ date, repo, commits, bands }) {
-  const list = commits.map((c) => `${c.id}  ${clock(c.minute)}  ${KINDS[c.kind].says}: ${c.subject}`).join("\n");
+  const list = commits.map((c) => `${c.id}  ${c.eve ? "last night, after you went to bed, " : ""}${clock(c.minute)}  ${KINDS[c.kind].says}: ${c.subject}`).join("\n");
   return `It is ${weekday(date)}, close to midnight. The repository is ${repo}. What is on your mind tonight: ${onHerMind(date)}.
 
 What you can read in the sweater on your needles:

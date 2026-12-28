@@ -21,7 +21,7 @@ const picks = [["GO TO BED", "owl", "midnight", "butter", "antacid"], ["A HEM", 
 
 const ticking = (from) => () => from++;
 
-async function world({ now = ticking(night), wants = [], pulled = [], late = true } = {}) {
+async function world({ now = ticking(night), wants = [], pulled = [], late = true, pushes } = {}) {
   const asked = [];
   const issues = [];
   let turn = 0;
@@ -35,6 +35,8 @@ async function world({ now = ticking(night), wants = [], pulled = [], late = tru
     }
     if (url.includes("/commits?")) {
       const since = new URL(url).searchParams.get("since");
+      const until = new URL(url).searchParams.get("until");
+      if (pushes) return reply(200, pushes.filter((c) => c.at >= since && c.at <= until && Date.parse(c.at) <= now()).map((c) => ({ sha: c.id.repeat(40), parents: [{}], commit: { message: c.id, committer: { date: c.at } } })));
       const at = new Date(Date.parse(since) + (late ? 192 : 600) * 60e3).toISOString();
       return reply(200, [{ sha: "a".repeat(40), parents: [{}], commit: { message: "Fix the sleeve", committer: { date: at } } }]);
     }
@@ -90,6 +92,23 @@ test("when the week is over she casts on the next sweater and keeps the old one"
   assert.deepEqual(own(), all);
   const again = await w.open();
   assert.deepEqual(again.view().sweaters.filter((s) => !s.gift).map((s) => [s.slug, s.castOn, s.days.length]), all);
+});
+
+test("what comes in after bedtime goes into the next band, once", async () => {
+  let at = night;
+  const pushes = [{ id: "a", at: "2026-12-27T20:00:00Z" }, { id: "b", at: "2026-12-28T04:50:00Z" }, { id: "c", at: "2026-12-28T15:00:00Z" }];
+  const w = await world({ now: () => at, pushes });
+  const own = () => w.house.view().sweaters[0].days.map((d) => d.commits.map((c) => `${c.id[0]}${c.eve ? " eve" : ""} ${c.minute}`));
+  await w.house.wake({ only: "first" });
+  assert.deepEqual(own().at(-1), ["a 900"]);
+  at += 864e5;
+  await w.house.wake({ only: "first" });
+  assert.deepEqual(own().at(-1), ["b eve 1430", "c 600"]);
+  const read = w.house.events().events.find((e) => e.kind === "read");
+  assert.deepEqual([read.count, read.first, read.eve], [1, 600, 1]);
+  at += 864e5;
+  await w.house.wake({ only: "first" });
+  assert.deepEqual(own().at(-1), []);
 });
 
 test("late at night the note goes up at once, in her own house only", async () => {

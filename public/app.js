@@ -290,9 +290,11 @@ async function unravel(from, to, mine) {
 
 function lineFor(event) {
   switch (event.kind) {
-    case "read":
-      if (!event.count) return "I rang GitHub on the connector. Not one commit today. Not one.";
-      return `I rang GitHub on the connector. ${capital(spell(event.count))} ${event.count === 1 ? "commit" : "commits"} today${event.count > 1 ? `, the first at ${oclock(event.first)} and the last at ${oclock(event.last)}` : `, at ${oclock(event.first)}`}.`;
+    case "read": {
+      const eve = event.eve ? ` And ${spell(event.eve)} from last night, after I put the needles down.` : "";
+      if (!event.count) return `I rang GitHub on the connector. Not one commit today. Not one.${eve}`;
+      return `I rang GitHub on the connector. ${capital(spell(event.count))} ${event.count === 1 ? "commit" : "commits"} today${event.count > 1 ? `, the first at ${oclock(event.first)} and the last at ${oclock(event.last)}` : `, at ${oclock(event.first)}`}.${eve}`;
+    }
     case "lifeline":
       return event.id ? `First a lifeline through the stitches. That is checkpoint ${event.id}. If I ruin this, we all go back to here.` : null;
     case "look":
@@ -414,7 +416,8 @@ function storyOf(r, c) {
   }
   const commit = day.commits[mark.commit];
   const late = commit.minute < 300;
-  return { head: `${dayWords(day.date)}, ${oclock(commit.minute)}`, text: `${quoted(commit.subject)} ${late ? "That one has a bell on it. You know why." : QUIPS[commit.kind]}`, commit, note: late && day.note };
+  const quip = late ? "That one has a bell on it. You know why." : commit.eve ? "That one came in after I put the needles down." : QUIPS[commit.kind];
+  return { head: `${dayWords(commit.eve ? addDays(day.date, -1) : day.date)}, ${oclock(commit.minute)}`, text: `${quoted(commit.subject)} ${quip}`, commit, note: late && day.note };
 }
 
 async function tellStitch(r, c) {

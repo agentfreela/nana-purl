@@ -270,7 +270,7 @@ function storyPages(chart, days) {
       const late = band.bells.some((b) => b.commit === mark.commit);
       page.text(108, y, clock(c.minute), 7.5, { align: "right", hex: late ? RED : INK, font: late ? "F2" : "F1" });
       page.text(116, y, fold(c.subject, 7.5, 350)[0], 7.5);
-      page.text(572, y, `row ${mark.row + 1}, stitch ${WIDE - mark.col}${late ? ", bell" : ""}`, 7, { align: "right", hex: SOFT });
+      page.text(572, y, `row ${mark.row + 1}, stitch ${WIDE - mark.col}${late ? ", bell" : c.eve ? ", the night before" : ""}`, 7, { align: "right", hex: SOFT });
       y += 10;
     }
     y += 16;

@@ -92,10 +92,20 @@ export async function openHouse({ config, memory, lines, lifeline, door, build =
     },
   });
 
+  async function afterBed(s, date) {
+    const eve = addDays(date, -1);
+    const knitted = [...sweaters.values()].filter((o) => !o.gift && o.repo === s.repo).flatMap((o) => o.days).find((d) => d.date === eve);
+    if (s.gift || !knitted) return [];
+    const known = new Set(knitted.commits.map((c) => c.id));
+    const all = await readDay(lines.github, { repo: s.repo, date: eve, tz: config.zone });
+    return all.filter((c) => !known.has(c.id)).map((c) => ({ ...c, eve: true }));
+  }
+
   async function knitDay(s, date, tell, throat) {
     const day = { date, commits: [], choice: null, remark: "", by: "nana", note: null, lifeline: null };
-    day.commits = await readDay(lines.github, { repo: s.repo, date, tz: config.zone });
-    tell({ kind: "read", date, count: day.commits.length, first: day.commits[0]?.minute ?? null, last: day.commits.at(-1)?.minute ?? null });
+    const [today, eve] = await Promise.all([readDay(lines.github, { repo: s.repo, date, tz: config.zone }), afterBed(s, date)]);
+    day.commits = [...eve, ...today];
+    tell({ kind: "read", date, count: today.length, first: today[0]?.minute ?? null, last: today.at(-1)?.minute ?? null, eve: eve.length });
     const tied = await lifeline.tie(`Before ${date}, ${s.slug}`);
     if (tied.id) day.lifeline = { id: tied.id, at: now(), build };
     tell({ kind: "lifeline", id: tied.id, ms: tied.ms ?? null });
