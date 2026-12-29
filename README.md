@@ -19,7 +19,7 @@
 
 A night takes her a few seconds. Then the computer goes back to sleep.
 
-**The sweater is her only memory.** It is 120 stitches wide and 180 rows high. One day is one band and one commit is one stitch on the blue strip, where a column is twelve minutes. Anything between midnight and five in the morning gets a bell, and whatever you push after she goes to bed waits for the next band. Before she starts a new day she reads the old bands back off the needles, stitch by stitch, and that is all the model ever hears about the past.
+**The sweater is her only memory.** It is 120 stitches wide and 180 rows high. One day is one band and one commit is one stitch on the blue strip, where a column is twelve minutes. Anything between midnight and five in the morning gets a bell, and whatever you push after she goes to bed waits for the next band. A day without a commit gets sheep. Before she starts a new day she reads the old bands back off the needles, stitch by stitch, and that is all the model ever hears about the past.
 
 ## How the connectors come in
 
@@ -35,7 +35,7 @@ Both only answer Sprites whose name starts with `nana-purl`. Press CHECK HER PUR
 | She wants to | She may |
 | --- | --- |
 | Read commits, knit and have an opinion | Always |
-| Leave you a bedtime note as an issue | On her own only at home, only after a commit past midnight, one a night |
+| Leave you a bedtime note as an issue | On her own only at home, only after a commit past midnight, one a night. [This was the first](https://github.com/agentfreela/nana-purl/issues/1) |
 | Leave any other note, or pull out a day | Only after you read every word of it and say yes with the magic word |
 | Anything else | Nobody taught her that |
 
@@ -62,6 +62,6 @@ You do not have to wait for tonight. `sprites POST /nana-purl/automations/bedtim
 
 ## Tests
 
-`npm test` runs 70 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
+`npm test` runs 73 of them. They count stitches and rows, open the PDF and check it against the chart, read a week of commits with its time zones and late nights, and try to talk Nana into things she has to ask about first.
 
 MIT licensed. Knitted by wyy agency during Fly.io Hack-mas 2026.
