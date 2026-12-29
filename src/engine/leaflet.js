@@ -50,7 +50,8 @@ function cover(chart, days, info) {
   const w = wordWidth("NANA PURL");
   knitWord(page, "NANA PURL", 306 - (w * 6) / 2, 44, 6, 4.4, RED);
   page.text(306, 116, `The ${info.title} sweater`, 17, { font: "F2", align: "center", hex: INK });
-  const span = days.length ? `${shortDay(days[0].date)} to ${shortDay(days.at(-1).date)}, ${days[0].date.slice(0, 4)}` : "";
+  const [began, ended] = [days[0], days.at(-1)].map((d) => d && [shortDay(d.date), d.date.slice(0, 4)]);
+  const span = began ? `${began.join(", ").replace(`, ${ended[1]}`, "")} to ${ended.join(", ")}` : "";
   page.text(306, 134, `Knitted from the commits of ${info.repo}, ${span}`, 9.5, { align: "center", hex: SOFT });
   const cw = 3.62;
   const ch = cw * (GAUGE.stitches / GAUGE.rows);

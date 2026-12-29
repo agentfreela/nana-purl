@@ -32,6 +32,12 @@ test("the leaflet is a sound PDF, every object where the table says", () => {
   assert.equal(raw.match(/\/Type \/Page /g).length, pages.length);
 });
 
+test("a week that runs into the new year names both of them", () => {
+  const cover = (dates) => open(leaflet(knit(days.slice(0, dates.length)), dates.map((date, i) => ({ ...days[i], date })), info)).words[0].join(" ");
+  assert.match(cover(["2026-12-31", "2027-01-01"]), /something, Dec 31, 2026 to Jan 1, 2027/);
+  assert.match(cover(["2026-12-20", "2026-12-21"]), /something, Dec 20 to Dec 21, 2026/);
+});
+
 test("the four chart pages hold every stitch once, in the right yarn", () => {
   const { pages, words } = open(leaflet(chart, days, info));
   const charts = pages.filter((_, i) => words[i][0]?.startsWith("Chart, rows"));
