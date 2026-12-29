@@ -86,7 +86,7 @@ export function readBack(rows) {
     if (!clock) {
       if (r + QUIET > rows.length) break;
       const ground = rows[r + 1][0];
-      const word = readWord(rows, r + 2, ink, new Array(WIDE).fill(false));
+      const word = readWord(rows, r + 2, ink, readMotif(rows, r + 1, ground, ink).taken);
       if (!word) break;
       bands.push({ from: r, rows: QUIET, quiet: true, word, motif: null, ground: YARNS[ground].id, ink: YARNS[ink].id, commits: [] });
       r += QUIET;

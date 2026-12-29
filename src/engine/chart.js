@@ -19,6 +19,10 @@ export const NIGHT = "midnight";
 export const DAY = "handmedown";
 export const LATE_UNTIL = 300;
 export const LONGEST_WORD = 12;
+export const ASLEEP = "sheep";
+
+const SNOW = [[3, 1], [7, 4], [11, 1]];
+const TREE = ["..#..", "#####", ".###.", "..#.."];
 
 const NECK = [24, 28, 32, 36, 38, 40, 42, 42, 42, 42, 42, 42, 42, 42];
 
@@ -136,18 +140,22 @@ export function knitBand(commits, choice, rows) {
       if (commit.minute < LATE_UNTIL) bells.push({ row: 1 + place.level, col: place.col, commit: place.index });
     }
   }
-  const motif = MOTIFS.get(choice.motif);
+  const motif = MOTIFS.get(rows === QUIET ? ASLEEP : choice.motif);
   const { start, columns } = motifColumns(choice.word, motif);
   eachBigStitch(choice.word, (x, y) => {
     band[wordAt + BIG_TALL - 1 - y][start + x] = ink;
   });
-  if (rows > QUIET) {
-    for (const { x, flip } of columns)
-      for (let y = 0; y < motif.tall; y++)
-        for (let i = 0; i < motif.wide; i++) {
-          const mark = motif.rows[y][flip ? motif.wide - 1 - i : i];
-          if (mark !== ".") band[6 + motif.tall - 1 - y][x + i] = mark === "#" ? ink : spark;
-        }
+  for (const { x, flip } of columns)
+    for (let y = 0; y < motif.tall; y++)
+      for (let i = 0; i < motif.wide; i++) {
+        const mark = motif.rows[y][flip ? motif.wide - 1 - i : i];
+        if (mark !== ".") band[wordAt - 1 + motif.tall - 1 - y][x + i] = mark === "#" ? ink : spark;
+      }
+  if (rows === QUIET) {
+    const flake = contrast(choice.ground, choice.spark) < 1.5 ? ink : spark;
+    const word = { x: start - 1, wide: WIDE - 2 * start + 2 };
+    const clear = (c) => [word, ...columns.map(({ x }) => ({ x, wide: motif.wide }))].every((box) => c < box.x || c >= box.x + box.wide);
+    for (const [r, shift] of SNOW) for (let c = shift; c < WIDE; c += 6) if (clear(c) && clear(WIDE - 1 - c)) band[r][c] = band[r][WIDE - 1 - c] = flake;
   }
   if (rows === BUSY) {
     for (let c = 0; c < WIDE; c++) if (c % 2) band[PLAIN][c] = ink;
@@ -175,8 +183,14 @@ function hemRows() {
   return Array.from({ length: HEM }, (_, r) => new Uint8Array(WIDE).fill(yarn(r === 3 || r === 4 || r === 7 || r === 8 ? "mothball" : "cranberry")));
 }
 
-function fillerRows(count, from) {
-  return Array.from({ length: count }, (_, i) => new Uint8Array(WIDE).fill(yarn((from + i) % 4 < 2 ? "mothball" : "cranberry")));
+function fillerRows(count) {
+  return Array.from({ length: count }, (_, i) => {
+    const r = i % 10;
+    const row = new Uint8Array(WIDE).fill(yarn(r % 5 === 4 ? "cranberry" : "mothball"));
+    if (r < 4) for (let c = 0; c < WIDE; c++) if ((c + r) % 6 < 3) row[c] = yarn("cranberry");
+    if (r > 4 && r < 9) for (let c = 0; c < WIDE; c++) if (TREE[r - 5][(c + 7) % 8] === "#") row[c] = yarn("spruce");
+    return row;
+  });
 }
 
 function yokeRows() {
@@ -206,7 +220,7 @@ export function knit(days) {
     used += tall;
   });
   const finished = days.length >= WEEK;
-  if (finished) rows.push(...fillerRows(BODY - used, rows.length), ...yokeRows());
+  if (finished) rows.push(...fillerRows(BODY - used), ...yokeRows());
   return { wide: WIDE, tall: TALL, rows, bands, finished };
 }
 

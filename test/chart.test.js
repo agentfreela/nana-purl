@@ -35,6 +35,32 @@ test("a quiet word keeps a clean row between itself and the lifeline", () => {
   assert.deepEqual([QUIET - 3, QUIET - 2, QUIET - 1].map(wools), [2, 1, 1]);
 });
 
+test("a day with no commits gets sheep and snow, and she can still read the word", () => {
+  for (const word of ["ALL QUIET", "HELLO?", "NOT A PEEP", "ANYBODY?", "ZZZ", "WHO BROKE IT"])
+    for (const ground of YARNS)
+      for (const ink of YARNS) {
+        const choice = { word, motif: "house", ground: ground.id, ink: ink.id, spark: YARNS.find((y) => y !== ground && y !== ink && contrast(ground.id, y.id) > 1.5).id };
+        if (ground === ink || !checkChoice(choice).ok) continue;
+        const { rows, bands: [band] } = knit([{ date: "2026-12-29", commits: [], choice }]);
+        const [read, ...more] = readBack(rows);
+        assert.deepEqual([read.word, read.quiet, read.ground, read.ink, more.length], [word, true, ground.id, ink.id, 0]);
+        const margin = Math.floor((WIDE - wordWidth(word)) / 2);
+        const sides = rows.slice(band.from + 1).map((row) => row.slice(0, margin));
+        sides.forEach((side, r) => side.forEach((wool, c) => assert.equal(rows[band.from + 1 + r][WIDE - 1 - c], wool)));
+        assert.ok(sides.some((side) => new Set(side).size > 1));
+      }
+});
+
+test("what is left under the collar is candy and trees, never another day", () => {
+  for (let quiet = 0; quiet <= WEEK; quiet++) {
+    const chart = knit(week([0, 0, 0, 0, 0, 0, 0].map((_, i) => (i < quiet ? 0 : 5))));
+    const used = chart.bands.reduce((sum, b) => sum + b.rows, HEM);
+    assert.equal(readBack(chart.rows).length, WEEK);
+    assert.equal(chart.rows.slice(used, TALL - YOKE).length, BODY + HEM - used);
+    for (const row of chart.rows.slice(used, TALL - YOKE)) assert.ok(new Set(row).size <= 2);
+  }
+});
+
 test("rows grow one day at a time and older rows never change", () => {
   const days = week([12, 3, 0, 9, 5, 8, 2]);
   let before = knit([]);
