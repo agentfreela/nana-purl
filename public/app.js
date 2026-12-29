@@ -860,7 +860,7 @@ async function hello(again = false) {
   }
   const n = sweater().days.length;
   const asks = house.waiting.length > 0 && !sweater().guest;
-  await say(sweater().gift ? "A present" : `${capital(plural(n, "day"))} on the needles`, `Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.${asks ? " And I have a question for you." : ""}`, { mine, actions: sweater().guest ? TAKE_HOME : asks ? [...KNIT_MINE, ...ASK_ME] : KNIT_MINE });
+  await say(sweater().gift ? "A present" : sweater().chart.finished ? "Seven days, off the needles" : `${capital(plural(n, "day"))} on the needles`, `Every band is a day, and every dot on the blue strip is a commit. Press any stitch and I will tell you what happened.${asks ? " And I have a question for you." : ""}`, { mine, actions: sweater().guest ? TAKE_HOME : asks ? [...KNIT_MINE, ...ASK_ME] : KNIT_MINE });
 }
 
 let sawBedtime = false;
