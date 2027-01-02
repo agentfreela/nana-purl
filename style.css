@@ -1,0 +1,10 @@
+html, body { margin: 0; background: #5a1f3d; }
+main { position: relative; overflow-x: hidden; }
+canvas { display: block; touch-action: pan-y; }
+#buttons button, #actions button, #entry { position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: transparent; font: 600 1px/1 system-ui, sans-serif; cursor: pointer; }
+#entry { caret-color: transparent; font-size: 16px; cursor: text; }
+#entry:focus { outline: none; }
+#buttons button:focus-visible, #actions button:focus-visible { outline: 3px dashed #fbf6ec; outline-offset: 2px; }
+[hidden] { display: none; }
+.quiet { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.quiet:focus-within { left: 12px; top: 12px; z-index: 2; width: auto; height: auto; margin: 0; padding: 8px 14px 8px 32px; clip-path: none; background: #fbf6ec; color: #33202a; white-space: normal; font: 16px/1.5 Georgia, serif; }
